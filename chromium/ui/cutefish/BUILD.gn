@@ -28,6 +28,7 @@ source_set("cutefish") {
 
   public_deps = [
     "//base",
+    "//build/config/linux/dbus:buildflags",
     "//skia",
     "//ui/base:types",
     "//ui/gfx",
@@ -43,7 +44,6 @@ source_set("cutefish") {
   if (use_dbus) {
     # Follows the desktop's appearance settings over D-Bus.
     public_deps += [
-      "//build/config/linux/dbus:buildflags",
       "//components/dbus",
       "//dbus",
     ]
