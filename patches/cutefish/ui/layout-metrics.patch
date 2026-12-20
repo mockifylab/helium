@@ -1,0 +1,63 @@
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -714,9 +714,11 @@
+   }
+ 
+   if (is_linux) {
++    public_deps += [ "//ui/cutefish" ]
+     public_deps += [ "//ui/linux:linux_ui" ]
+     deps += [ "//ui/base/ime/linux" ]
+     public += [
++      "layout/cutefish_metrics.h",
+       "window/frame_view_layout_linux.h",
+       "window/frame_view_linux.h",
+       "window/frame_view_utils_linux.h",
+@@ -725,6 +727,7 @@
+     ]
+     sources += [
+       "controls/menu/menu_config_linux.cc",
++      "layout/cutefish_metrics.cc",
+       "window/frame_view_layout_linux.cc",
+       "window/frame_view_linux.cc",
+       "window/frame_view_utils_linux.cc",
+--- a/ui/views/layout/layout_provider.cc
++++ b/ui/views/layout/layout_provider.cc
+@@ -8,9 +8,11 @@
+ 
+ #include "base/containers/fixed_flat_map.h"
+ #include "base/logging.h"
++#include "build/build_config.h"
+ #include "ui/base/ui_base_features.h"
+ #include "ui/gfx/font_list.h"
+ #include "ui/views/controls/focus_ring.h"
++#include "ui/views/layout/cutefish_metrics.h"
+ #include "ui/views/layout/helium_metrics.h"
+ #include "ui/views/style/typography_provider.h"
+ #include "ui/views/views_delegate.h"
+@@ -227,6 +229,12 @@
+ 
+ int LayoutProvider::GetCornerRadiusMetric(ShapeContextToken id,
+                                           const gfx::Size& size) const {
++#if BUILDFLAG(IS_LINUX)
++  if (const auto cutefish_radius = GetCutefishCornerRadius(id)) {
++    return *cutefish_radius;
++  }
++#endif  // BUILDFLAG(IS_LINUX)
++
+   if (const auto helium_radius = GetHeliumCornerRadius(id)) {
+     return *helium_radius;
+   }
+@@ -254,6 +262,13 @@
+ 
+ int LayoutProvider::GetCornerRadiusMetric(ShapeSysTokens token,
+                                           const gfx::Size& size) const {
++#if BUILDFLAG(IS_LINUX)
++  if (const auto cutefish_radius =
++          GetCutefishSysCornerRadius(static_cast<int>(token))) {
++    return *cutefish_radius;
++  }
++#endif  // BUILDFLAG(IS_LINUX)
++
+   switch (token) {
+     case ShapeSysTokens::kXSmall:
+       return 4;

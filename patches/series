@@ -500,3 +500,5 @@ cutefish/linux/desktop-theme.patch
 cutefish/linux/window-frame.patch
 cutefish/linux/desktop-appearance.patch
 cutefish/ui/chrome-colors.patch
+cutefish/ui/layout-metrics.patch
+cutefish/ui/tab-strip.patch
