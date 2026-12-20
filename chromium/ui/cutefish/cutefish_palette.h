@@ -190,6 +190,13 @@ struct Palette {
   SkColor round_button_hovered = SK_ColorBLACK;
   SkColor round_button_pressed = SK_ColorBLACK;
 
+  // Push buttons - a dialog's, a settings page's - which the toolkit shades by
+  // moving the surface's value up or down rather than by laying an overlay on it.
+  SkColor button_background = SK_ColorWHITE;
+  SkColor button_background_hovered = SK_ColorWHITE;
+  SkColor button_background_pressed = SK_ColorWHITE;
+  SkColor button_focus_ring = SK_ColorBLACK;
+
   SkColor scroll_bar_thumb = SK_ColorBLACK;
   SkColor scroll_bar_thumb_dragging = SK_ColorBLACK;
 
@@ -220,6 +227,12 @@ constexpr uint8_t AlphaOf(double alpha) {
 }
 
 // `color` with its alpha replaced by `alpha` in [0, 1].
+// Shades a colour the way cutefish::ui::Color::lighter()/darker() do: the value
+// component of HSV is multiplied (lighter, factor > 1) or divided (darker,
+// factor > 1), and past full value the colour turns towards white instead, which
+// is what geometry.cpp's lighter() does with its saturation.
+SkColor ScaleValue(SkColor color, double factor, bool lighter);
+
 inline SkColor WithAlpha(SkColor color, double alpha) {
   return SkColorSetARGB(AlphaOf(alpha), SkColorGetR(color), SkColorGetG(color),
                         SkColorGetB(color));

@@ -4,7 +4,11 @@
 
 #include "ui/cutefish/cutefish_palette.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+
+#include "base/numerics/safe_conversions.h"
 
 namespace cutefish {
 
@@ -38,6 +42,72 @@ constexpr std::array<SkColor, 7> kAccents = {
 
 // The palette is built once per appearance and handed out by reference, so the
 // colour maths below runs at most twice per process.
+SkColor ScaleValue(SkColor color, double factor, bool lighter) {
+  if (factor <= 0.0) {
+    return color;
+  }
+  // Qt's Color::lighter(0.5) means darker(2), and the callers here only pass
+  // factors above 1, so normalise first.
+  if (factor < 1.0) {
+    return ScaleValue(color, 1.0 / factor, !lighter);
+  }
+
+  const int r = SkColorGetR(color);
+  const int g = SkColorGetG(color);
+  const int b = SkColorGetB(color);
+  const int v_max = std::max(std::max(r, g), b);
+  const int v_min = std::min(std::min(r, g), b);
+  const double delta = static_cast<double>(v_max - v_min);
+
+  double h_deg = 0.0;
+  if (delta > 0.0) {
+    if (v_max == r) {
+      h_deg = 60.0 * std::fmod((g - b) / delta, 6.0);
+    } else if (v_max == g) {
+      h_deg = 60.0 * ((b - r) / delta + 2.0);
+    } else {
+      h_deg = 60.0 * ((r - g) / delta + 4.0);
+    }
+    if (h_deg < 0.0) {
+      h_deg += 360.0;
+    }
+  }
+  const double v = static_cast<double>(v_max) / 255.0;
+  const double s = v_max == 0 ? 0.0 : delta / static_cast<double>(v_max);
+
+  // geometry.cpp: hsv.v *= factor for lighter, hsv.v /= factor for darker.
+  double new_v = lighter ? v * factor : (v == 0.0 ? 0.0 : v / factor);
+  double new_s = s;
+  if (new_v > 1.0) {
+    new_s = std::max(0.0, new_s - (new_v - 1.0));
+    new_v = 1.0;
+  }
+  new_v = std::clamp(new_v, 0.0, 1.0);
+
+  // HSV -> RGB, the standard sector decomposition.
+  const double c = new_v * new_s;
+  const double x = c * (1.0 - std::fabs(std::fmod(h_deg / 60.0, 2.0) - 1.0));
+  const double m = new_v - c;
+  double r1 = 0.0, g1 = 0.0, b1 = 0.0;
+  if (h_deg < 60.0) {
+    r1 = c; g1 = x; b1 = 0;
+  } else if (h_deg < 120.0) {
+    r1 = x; g1 = c; b1 = 0;
+  } else if (h_deg < 180.0) {
+    r1 = 0; g1 = c; b1 = x;
+  } else if (h_deg < 240.0) {
+    r1 = 0; g1 = x; b1 = c;
+  } else if (h_deg < 300.0) {
+    r1 = x; g1 = 0; b1 = c;
+  } else {
+    r1 = c; g1 = 0; b1 = x;
+  }
+  return SkColorSetARGB(SkColorGetA(color),
+                        base::saturated_cast<int>(std::lround((r1 + m) * 255.0)),
+                        base::saturated_cast<int>(std::lround((g1 + m) * 255.0)),
+                        base::saturated_cast<int>(std::lround((b1 + m) * 255.0)));
+}
+
 Palette MakePalette(bool dark) {
   Palette palette;
   palette.dark = dark;
@@ -60,6 +130,18 @@ Palette MakePalette(bool dark) {
       WithAlpha(palette.disabled_text, dark ? 0.3 : 0.1);
   palette.header_separator = WithAlpha(palette.text, dark ? 0.12 : 0.08);
   palette.item_pressed = WithAlpha(palette.text, dark ? 0.05 : 0.10);
+
+  // toolkit_colors.cpp: ButtonBackground is alternateBackground, hovered is
+  // lighter 1.2 in dark / darker 1.1 in light, pressed lighter 1.1 / darker 1.2,
+  // and the focus ring is the highlight at 0.5.
+  palette.button_background = palette.alternate_background;
+  palette.button_background_hovered =
+      dark ? ScaleValue(palette.button_background, 1.2, true)
+           : ScaleValue(palette.button_background, 1.1, false);
+  palette.button_background_pressed =
+      dark ? ScaleValue(palette.button_background, 1.1, true)
+           : ScaleValue(palette.button_background, 1.2, false);
+  palette.button_focus_ring = WithAlpha(palette.highlight, 0.5);
 
   // The window body is translucent so the compositor's blur shows through.
   // Chromium cannot ask for that blur (see the note in

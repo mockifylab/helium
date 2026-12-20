@@ -119,6 +119,34 @@ void AddCutefishColors(ui::ColorMixer& mixer,
       base.window_tab_bar_track};
 
   // ---------------------------------------------------------------------
+  // Push buttons.  The toolkit shades these by moving the surface's value, not
+  // by laying an overlay on it, so the roles come from the palette rather than
+  // from the round-button alphas above.
+  // ---------------------------------------------------------------------
+  mixer[ui::kColorButtonBackground] = {base.button_background};
+  mixer[ui::kColorButtonBackgroundPressed] = {base.button_background_pressed};
+  mixer[ui::kColorButtonForeground] = {base.text};
+  mixer[ui::kColorButtonForegroundDisabled] = {base.disabled_text};
+  mixer[ui::kColorButtonBackgroundProminent] = {highlight};
+  mixer[ui::kColorButtonForegroundProminent] = {base.highlighted_text};
+
+  // ---------------------------------------------------------------------
+  // Scrollbars, separators, focus and danger.
+  //
+  // scroll_bar_thumb and scroll_bar_thumb_dragging are the toolkit's own two
+  // thumb shades; kColorCssSystemScrollbar is what a web page's scrollbars pick
+  // up when they follow the system theme.
+  // ---------------------------------------------------------------------
+  mixer[ui::kColorOverlayScrollbarFill] = {base.scroll_bar_thumb};
+  mixer[ui::kColorOverlayScrollbarFillHovered] = {base.scroll_bar_thumb_dragging};
+  mixer[ui::kColorOverlayScrollbarStroke] = {base.separator};
+  mixer[ui::kColorOverlayScrollbarStrokeHovered] = {base.separator};
+  mixer[ui::kColorCssSystemScrollbar] = {base.scroll_bar_thumb};
+  mixer[ui::kColorSeparator] = {base.separator};
+  mixer[ui::kColorSysStateFocusRing] = {base.button_focus_ring};
+  mixer[ui::kColorSysError] = {base.destructive_action};
+
+  // ---------------------------------------------------------------------
   // Menus, bubbles and dialogs: secondBackground with separator edges.
   // ---------------------------------------------------------------------
   mixer[ui::kColorMenuBackground] = {base.second_background};
