@@ -1,0 +1,33 @@
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1347,6 +1347,7 @@
+       "//chrome/browser/ui/views:theme_profile_key",
+       "//content/public/common",
+       "//printing/buildflags",
++      "//ui/cutefish",
+       "//ui/linux:display_server_utils",
+       "//ui/linux:linux_ui",
+       "//ui/linux:linux_ui_factory",
+--- a/chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.cc
++++ b/chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.cc
+@@ -12,6 +12,7 @@
+ #include "ui/base/buildflags.h"
+ #include "ui/base/cursor/cursor_factory.h"
+ #include "ui/base/ime/input_method.h"
++#include "ui/cutefish/cutefish_settings.h"
+ #include "ui/linux/linux_ui.h"
+ #include "ui/linux/linux_ui_delegate.h"
+ #include "ui/linux/linux_ui_factory.h"
+@@ -59,6 +60,12 @@
+     linux_ui_getter_ = std::make_unique<LinuxUiGetterImpl>();
+     ui::LinuxUi::SetInstance(linux_ui);
+ 
++    // Follow the desktop's own appearance for as long as the session runs:
++    // dark mode, the accent, corner style and the shape of the caption controls
++    // all come from cutefish-services (cutefish-toolkit/src/ui/appearance.cpp).
++    // Does nothing when the desktop is not there to answer.
++    cutefish::CutefishSettings::GetInstance()->StartWatching();
++
+     // Cursor theme changes are tracked by LinuxUI (via a CursorThemeManager
+     // implementation). Start observing them once it's initialized.
+     ui::CursorFactory::GetInstance()->ObserveThemeChanges();

@@ -495,3 +495,11 @@ helium/windows/updater/build-wiring.patch
 helium/windows/updater/register.patch
 helium/windows/updater/helper.patch
 helium/windows/updater/update-notifications.patch
+
+# Cutefish Edition: the desktop's own look for the browser window.  Kept in a
+# group of its own, after every upstream group, so that an update can be applied
+# without touching them and so that dropping the group returns stock Helium.
+cutefish/linux/desktop-theme.patch
+cutefish/linux/window-frame.patch
+cutefish/linux/desktop-appearance.patch
+cutefish/ui/chrome-colors.patch

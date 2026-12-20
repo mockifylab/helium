@@ -1,0 +1,97 @@
+--- a/ui/linux/fallback_linux_ui.cc
++++ b/ui/linux/fallback_linux_ui.cc
+@@ -4,10 +4,15 @@
+ 
+ #include "ui/linux/fallback_linux_ui.h"
+ 
++#include <vector>
++
+ #include "base/notimplemented.h"
+ #include "ui/base/ime/linux/linux_input_method_context.h"
+ #include "ui/base/ime/text_edit_commands.h"
+ #include "ui/base/ui_base_switches.h"
++#include "ui/cutefish/cutefish_nav_button_provider.h"
++#include "ui/cutefish/cutefish_settings.h"
++#include "ui/cutefish/cutefish_window_frame_provider.h"
+ #include "ui/events/keycodes/dom/dom_keyboard_layout_map.h"
+ #include "ui/gfx/font_render_params.h"
+ #include "ui/gfx/geometry/size.h"
+@@ -16,6 +21,8 @@
+ #include "ui/linux/nav_button_provider.h"
+ #include "ui/native_theme/native_theme.h"
+ #include "ui/shell_dialogs/select_file_policy.h"
++#include "ui/views/window/frame_buttons.h"
++#include "ui/views/window/window_button_order_provider.h"
+ 
+ namespace ui {
+ 
+@@ -125,9 +132,28 @@
+   theme_is_dark_ = dark;
+ }
+ 
+-void FallbackLinuxUi::SetColorScheme(std::optional<bool> prefer_dark) {}
++void FallbackLinuxUi::SetColorScheme(std::optional<bool> prefer_dark) {
++  // The fallback ui has no toolkit of its own to take a colour scheme from, so
++  // it used to drop whatever the portal reported.  On a Cutefish session that
++  // report is the desktop's answer (xdg-desktop-portal-cutefish publishes
++  // org.freedesktop.appearance/color-scheme) and has to reach ui::NativeTheme,
++  // which is where every colour id and every WebUI theme reads it from.
++  if (!cutefish::IsCutefishDesktop()) {
++    return;
++  }
++  theme_is_dark_ = prefer_dark.value_or(false);
++  cutefish::CutefishSettings::GetInstance()->SetDarkMode(prefer_dark);
++}
+ 
+-void FallbackLinuxUi::SetAccentColor(std::optional<SkColor> accent_color) {}
++void FallbackLinuxUi::SetAccentColor(std::optional<SkColor> accent_color) {
++  // Same as above; the accent also comes from the desktop's own Appearance
++  // service, which ui/cutefish follows directly (cutefish-toolkit/src/ui/
++  // appearance.cpp), because the portal does not publish one.
++  if (!cutefish::IsCutefishDesktop()) {
++    return;
++  }
++  cutefish::CutefishSettings::GetInstance()->SetAccent(accent_color);
++}
+ 
+ bool FallbackLinuxUi::AnimationsEnabled() const {
+   return true;
+@@ -141,7 +167,23 @@
+ 
+ std::unique_ptr<ui::NavButtonProvider> FallbackLinuxUi::CreateNavButtonProvider(
+     ui::FrameType type) {
+-  return nullptr;
++  if (!cutefish::IsCutefishDesktop()) {
++    return nullptr;
++  }
++
++  // The desktop decides where a window's controls go.  Cutefish puts them on the
++  // leading edge, nearest the corner, in the order close, minimise, maximise
++  // (cutefish-toolkit/src/ui/window_header.cpp: the controls are added to the
++  // header's start in that order).  Setting it here, when a frame view asks for
++  // the art, is early enough for the first layout of that window; the observer
++  // list above stays empty because the fallback ui never changes the order on
++  // its own.
++  views::WindowButtonOrderProvider::GetInstance()->SetWindowButtonOrder(
++      {views::FrameButton::kClose, views::FrameButton::kMinimize,
++       views::FrameButton::kMaximize},
++      {});
++
++  return std::make_unique<cutefish::CutefishNavButtonProvider>(type);
+ }
+ 
+ ui::WindowFrameProvider* FallbackLinuxUi::GetWindowFrameProvider(
+@@ -149,7 +191,12 @@
+     bool solid_frame,
+     bool tiled,
+     bool maximized) {
+-  return nullptr;
++  if (!cutefish::IsCutefishDesktop()) {
++    return nullptr;
++  }
++  // Lives until the process ends, as LinuxUiTheme requires of this method.
++  return cutefish::GetCutefishWindowFrameProvider(type, solid_frame, tiled,
++                                                  maximized);
+ }
+ 
+ bool FallbackLinuxUi::PrimaryPasteEnabled() const {

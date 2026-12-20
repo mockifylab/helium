@@ -1,0 +1,71 @@
+--- a/ui/linux/BUILD.gn
++++ b/ui/linux/BUILD.gn
+@@ -57,6 +57,7 @@
+     "//base",
+     "//ui/base",
+     "//ui/base/ime/linux",
++    "//ui/cutefish",
+     "//ui/events:dom_keyboard_layout",
+     "//ui/gfx",
+     "//ui/native_theme",
+--- a/ui/linux/linux_ui_factory.cc
++++ b/ui/linux/linux_ui_factory.cc
+@@ -18,6 +18,7 @@
+ #include "ui/base/buildflags.h"
+ #include "ui/base/ui_base_switches.h"
+ #include "ui/color/system_theme.h"
++#include "ui/cutefish/cutefish_settings.h"
+ #include "ui/linux/fallback_linux_ui.h"
+ #include "ui/linux/linux_ui.h"
+ #include "ui/linux/linux_ui_delegate.h"
+@@ -117,6 +118,21 @@
+   return fallback_ui;
+ }
+ 
++// The fallback ui doubles as the Cutefish theme, because ui/cutefish is what
++// draws the desktop's window frame, caption controls and colours.  Unlike the
++// toolkit instances it is registered as a theme, so that PortalSettingsLinux
++// hands the desktop's colour scheme and accent to it as well.
++LinuxUiAndTheme* GetCutefishUi() {
++  static LinuxUiAndTheme* cutefish_ui = []() {
++    LinuxUiAndTheme* fallback_ui = GetFallbackUi();
++    if (fallback_ui) {
++      GetLinuxUiThemesImpl().push_back(fallback_ui);
++    }
++    return fallback_ui;
++  }();
++  return cutefish_ui;
++}
++
+ LinuxUiAndTheme* GetDefaultLinuxUiAndTheme() {
+   auto* cmd_line = base::CommandLine::ForCurrentProcess();
+   std::string ui_toolkit = base::ToLowerASCII(
+@@ -135,6 +151,16 @@
+     }
+   }
+ 
++  // Cutefish Desktop is neither a GTK theme nor a Qt style: it draws its own
++  // window frame, caption controls and colours, which is what ui/cutefish
++  // implements on top of the fallback ui.  Ask for it before the toolkits so a
++  // leftover GTK_THEME or QT_QPA_PLATFORMTHEME does not replace the desktop.
++  if (cutefish::IsCutefishDesktop()) {
++    if (auto* cutefish_ui = GetCutefishUi()) {
++      return cutefish_ui;
++    }
++  }
++
+   std::unique_ptr<base::Environment> env = base::Environment::Create();
+   switch (GetDefaultSystemTheme()) {
+     case SystemTheme::kQt:
+@@ -174,7 +200,10 @@
+     case SystemTheme::kGtk:
+       return GetGtkUi();
+     case SystemTheme::kDefault:
+-      return nullptr;
++      // Chrome asks for the theme of a profile with this, and kDefault usually
++      // means "there is no toolkit theme to follow".  A Cutefish session does
++      // have one, which is the fallback ui with ui/cutefish drawn on it.
++      return cutefish::IsCutefishDesktop() ? GetCutefishUi() : nullptr;
+   }
+ }
+ 
