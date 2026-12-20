@@ -73,6 +73,9 @@ std::optional<int> GetCutefishSysCornerRadius(int token) {
     case static_cast<int>(ShapeSysTokens::kSmall):
       return static_cast<int>(cutefish::kSmallRadius);
     case static_cast<int>(ShapeSysTokens::kMediumSmall):
+      // theme.h declares bigRadius (12) between medium and huge; the toolkit's
+      // own widgets do not use it, so this is the ramp's own step, not a
+      // measurement of a control.
       return static_cast<int>(cutefish::kBigRadius);
     case static_cast<int>(ShapeSysTokens::kMedium):
     case static_cast<int>(ShapeSysTokens::kLarge):
