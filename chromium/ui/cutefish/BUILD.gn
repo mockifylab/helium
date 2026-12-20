@@ -1,0 +1,51 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# The Cutefish look for the parts of the browser Chromium draws itself: the
+# window frame and its controls, the desktop's appearance, and the colours.
+#
+# This lives under ui/ rather than chrome/ so that //ui/linux can use it, the
+# same way //ui/gtk does; see the comment at the top of cutefish_nav_button_provider.h.
+
+assert(!is_android)
+
+import("//build/config/features.gni")
+
+source_set("cutefish") {
+  sources = [
+    "cutefish_glyphs.cc",
+    "cutefish_glyphs.h",
+    "cutefish_nav_button_provider.cc",
+    "cutefish_nav_button_provider.h",
+    "cutefish_palette.cc",
+    "cutefish_palette.h",
+    "cutefish_settings.cc",
+    "cutefish_settings.h",
+    "cutefish_window_frame_provider.cc",
+    "cutefish_window_frame_provider.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//skia",
+    "//ui/base:types",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+    "//ui/linux:linux_ui",
+  ]
+
+  deps = [
+    "//cc/paint",
+    "//ui/native_theme",
+  ]
+
+  if (use_dbus) {
+    # Follows the desktop's appearance settings over D-Bus.
+    public_deps += [
+      "//build/config/linux/dbus:buildflags",
+      "//components/dbus",
+      "//dbus",
+    ]
+  }
+}

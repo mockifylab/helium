@@ -6,7 +6,8 @@
 
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
-#include "chrome/browser/ui/cutefish/cutefish_palette.h"
+#include "ui/cutefish/cutefish_palette.h"
+#include "ui/cutefish/cutefish_settings.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/color/color_mixer.h"
 #include "ui/color/color_provider.h"
@@ -34,9 +35,9 @@ SkColor ResolveHighlight(const ui::ColorProviderKey& key,
 }
 
 void AddCutefishColors(ui::ColorMixer& mixer,
-                       const ui::ColorProviderKey& key,
                        const Palette& base,
-                       SkColor highlight) {
+                       SkColor highlight,
+                       bool dark) {
   // ---------------------------------------------------------------------
   // Window and toolbar.
   //
@@ -60,8 +61,8 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   mixer[kColorToolbarText] = {base.text};
   mixer[kColorToolbarButtonIcon] = {base.text};
   mixer[kColorToolbarButtonIconInactive] = {base.disabled_text};
-  mixer[ui::kColorFrameCaptionActive] = {base.text};
-  mixer[ui::kColorFrameCaptionInactive] = {base.disabled_text};
+  mixer[kColorFrameCaptionActive] = {base.text};
+  mixer[kColorFrameCaptionInactive] = {base.disabled_text};
 
   // ---------------------------------------------------------------------
   // Caption controls.
@@ -73,9 +74,7 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // itself is drawn by CutefishWindowControlsPainter and these ids carry the
   // hover and pressed tints.
   // ---------------------------------------------------------------------
-  mixer[ui::kColorCaptionButtonBackground] = {base.round_button_hovered};
-  mixer[ui::kColorCaptionButtonForegroundActive] = {base.text};
-  mixer[ui::kColorCaptionButtonForegroundInactive] = {base.disabled_text};
+  mixer[kColorCaptionButtonBackground] = {base.round_button_hovered};
 
   // ---------------------------------------------------------------------
   // The address bar: a pill on the toolbar.
@@ -124,7 +123,18 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // ---------------------------------------------------------------------
   mixer[ui::kColorMenuBackground] = {base.second_background};
   mixer[ui::kColorMenuBorder] = {base.separator};
+  mixer[ui::kColorMenuSeparator] = {base.menu_separator};
   mixer[ui::kColorDialogBackground] = {base.second_background};
+  mixer[ui::kColorBubbleBackground] = {base.second_background};
+  mixer[ui::kColorBubbleBorder] = {base.separator};
+  mixer[ui::kColorTooltipBackground] = {base.tool_tip_background};
+
+  // toolkit_colors.cpp: MenuHighlight is the accent at 0.82 (light) or 0.90
+  // (dark).  It is read from |highlight| rather than from the palette so that a
+  // different desktop accent shows up here as well.
+  mixer[ui::kColorMenuSelectionBackground] = {
+      WithAlpha(highlight, dark ? 0.90 : 0.82)};
+  mixer[ui::kColorMenuItemForegroundSelected] = {base.highlighted_text};
 
   // ---------------------------------------------------------------------
   // Web surfaces that sit inside the window chrome.
@@ -143,6 +153,12 @@ void AddCutefishColors(ui::ColorMixer& mixer,
 
 void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
                                  const ui::ColorProviderKey& key) {
+  // Only on the desktop whose look this is.  Anywhere else Chromium's own
+  // mixers stand, unchanged.
+  if (!IsCutefishDesktop()) {
+    return;
+  }
+
   // A custom theme, or increased contrast, means the user (or the toolkit) has
   // asked for colours of its own.  Helium applies the same gate for the same
   // reason; see AddHeliumChromeColorMixer().
@@ -156,7 +172,7 @@ void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
   const SkColor highlight = ResolveHighlight(key, base);
 
   ui::ColorMixer& mixer = provider->AddMixer();
-  AddCutefishColors(mixer, key, base, highlight);
+  AddCutefishColors(mixer, base, highlight, dark_mode);
 
   // The accent drives selection, focus rings and the app menu badge, so it is
   // written last: the role assignments above must not shadow it.

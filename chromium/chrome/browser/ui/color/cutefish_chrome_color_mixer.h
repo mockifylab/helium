@@ -19,8 +19,10 @@ namespace cutefish {
 //   - Chromium's native mixer still has the last word for high contrast and for
 //     a custom theme the user picked, which must not be overridden.
 //
-// Nothing here reads global state: the appearance reaches the mixer through
-// `key`, which is what makes Chromium's colour cache correct on its own.
+// The appearance reaches the mixer through `key`, which is what makes
+// Chromium's colour cache correct on its own; the only thing read from outside
+// is whether this session is Cutefish at all, so that the mixer does nothing
+// anywhere else.
 void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
                                  const ui::ColorProviderKey& key);
 
