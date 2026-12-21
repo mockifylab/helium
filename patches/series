@@ -503,3 +503,4 @@ cutefish/ui/chrome-colors.patch
 cutefish/ui/layout-metrics.patch
 cutefish/ui/tab-strip.patch
 cutefish/ui/webui-tokens.patch
+cutefish/linux/profile-directory.patch
