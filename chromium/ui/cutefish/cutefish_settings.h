@@ -11,6 +11,7 @@
 #include "base/functional/callback.h"
 #include "base/no_destructor.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "ui/cutefish/cutefish_desktop.h"
 
 namespace cutefish {
 
@@ -91,11 +92,6 @@ class CutefishSettings {
 
   base::RepeatingClosureList observers_;
 };
-
-// True when this session is Cutefish Desktop, worked out from the environment
-// variables the desktop sets.  Cached; the answer cannot change while the
-// process runs.
-bool IsCutefishDesktop();
 
 }  // namespace cutefish
 

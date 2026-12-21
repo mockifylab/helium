@@ -12,6 +12,18 @@ assert(!is_android)
 
 import("//build/config/features.gni")
 
+# Answers "is this a Cutefish session?" and nothing else.  //chrome/common reads
+# it to name the profile directory, and must not pull in the fonts, D-Bus and
+# //ui/linux that the rest of the theme needs, so it is a target of its own.
+source_set("desktop") {
+  sources = [
+    "cutefish_desktop.cc",
+    "cutefish_desktop.h",
+  ]
+
+  public_deps = [ "//base" ]
+}
+
 source_set("cutefish") {
   sources = [
     "cutefish_glyphs.cc",
@@ -27,6 +39,7 @@ source_set("cutefish") {
   ]
 
   public_deps = [
+    ":desktop",
     "//base",
     "//build/config/linux/dbus:buildflags",
     "//skia",

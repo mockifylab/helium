@@ -90,6 +90,14 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // Helium's own mixer makes the active tab match the location bar, so the
   // raised pill has to be set after it, which is what this mixer's position in
   // chrome_color_mixers.cc guarantees.
+  //
+  // The track itself is one pill behind the whole row, painted by
+  // TabStrip::OnPaint() (patches/cutefish/ui/tab-strip.patch).  An unchosen tab
+  // therefore paints nothing: the track shows through it, as in the toolkit,
+  // where Tab::paint() only fills a selected, hovered or pressed pill.  The
+  // colour keeps its RGB and drops only its alpha, so the contrast sums that
+  // ThemeFavicon() runs against it (tab_favicon_theming.cc) see the same
+  // lightness they saw when the tab's fill was the track itself.
   // ---------------------------------------------------------------------
   mixer[kColorTabBackgroundActiveFrameActive] = {base.window_tab_bar_selected};
   mixer[kColorTabBackgroundActiveFrameInactive] = {
@@ -99,8 +107,10 @@ void AddCutefishColors(ui::ColorMixer& mixer,
       base.window_tab_bar_selected};
 
   // An unchosen tab shows the track through it.
-  mixer[kColorTabBackgroundInactiveFrameActive] = {base.window_tab_bar_track};
-  mixer[kColorTabBackgroundInactiveFrameInactive] = {base.window_tab_bar_track};
+  mixer[kColorTabBackgroundInactiveFrameActive] = {
+      SkColorSetA(base.window_tab_bar_track, 0)};
+  mixer[kColorTabBackgroundInactiveFrameInactive] = {
+      SkColorSetA(base.window_tab_bar_track, 0)};
   mixer[kColorTabBackgroundInactiveHoverFrameActive] = {base.item_pressed};
   mixer[kColorTabBackgroundInactiveHoverFrameInactive] = {base.item_pressed};
 

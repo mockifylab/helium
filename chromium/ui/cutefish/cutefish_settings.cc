@@ -4,19 +4,15 @@
 
 #include "ui/cutefish/cutefish_settings.h"
 
-#include <array>
 #include <string>
 #include <utility>
 
-#include "base/environment.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/strings/cstring_view.h"
-#include "base/strings/string_util.h"
 #include "build/build_config.h"
 #include "ui/cutefish/cutefish_palette.h"
 #include "ui/native_theme/native_theme.h"
@@ -114,27 +110,6 @@ base::CallbackListSubscription CutefishSettings::AddObserver(
 void CutefishSettings::NotifyChanged() {
   ApplyToNativeTheme();
   observers_.Notify();
-}
-
-bool IsCutefishDesktop() {
-  static const bool is_cutefish = []() {
-    std::unique_ptr<base::Environment> env = base::Environment::Create();
-
-    // The desktop names itself in these, the same variables
-    // base::nix::GetDesktopEnvironment() reads.  There is no
-    // DESKTOP_ENVIRONMENT_CUTEFISH in base/nix/xdg_util.h, so the name is
-    // matched here instead.
-    for (base::cstring_view variable : std::array<base::cstring_view, 3>{
-             "XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_DESKTOP"}) {
-      std::optional<std::string> value = env->GetVar(variable);
-      if (value && base::ToLowerASCII(*value).find("cutefish") !=
-                       std::string::npos) {
-        return true;
-      }
-    }
-    return false;
-  }();
-  return is_cutefish;
 }
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)

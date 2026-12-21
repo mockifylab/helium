@@ -1,20 +1,21 @@
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
-@@ -551,6 +551,11 @@
-       sources += [ "inactive_window_mouse_event_controller.cc" ]
-     }
+@@ -778,6 +778,12 @@
+       "//ui/webui",
+     ]
  
 +    if (is_linux) {
-+      # The tab shape follows the desktop's own metrics.
-+      public_deps += [ "//ui/cutefish" ]
++      # tab_style.cc asks whether this is a Cutefish session, and shapes the
++      # tab to the desktop's own metrics.
++      deps += [ "//ui/cutefish" ]
 +    }
 +
-     deps = [
-       ":tab_group",
-       ":tab_model",
+     if (!is_mac) {
+       deps += [ "//components/safe_browsing/content/browser" ]
+     }
 --- a/chrome/browser/ui/tabs/tab_style.cc
 +++ b/chrome/browser/ui/tabs/tab_style.cc
-@@ -4,11 +4,14 @@
+@@ -4,13 +4,16 @@
  
  #include "chrome/browser/ui/tabs/tab_style.h"
  
@@ -25,10 +26,12 @@
  #include "chrome/browser/ui/layout_constants.h"
  #include "chrome/browser/ui/tabs/features.h"
  #include "chrome/browser/ui/ui_features.h"
-+#include "ui/cutefish/cutefish_settings.h"
  #include "ui/base/ui_base_features.h"
  #include "ui/color/color_provider.h"
++#include "ui/cutefish/cutefish_settings.h"
  #include "ui/gfx/color_utils.h"
+ #include "ui/gfx/favicon_size.h"
+ #include "ui/views/layout/layout_provider.h"
 @@ -39,6 +42,20 @@
  // HorizontalTabStyleViews::GetPath().
  constexpr int kTabShapeHorizontalInset = 4;
@@ -71,3 +74,77 @@
    return 8;
  }
  
+--- a/chrome/browser/ui/views/tabs/tab_strip.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip.cc
+@@ -81,9 +81,16 @@
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/base/models/list_selection_model.h"
+ #include "ui/base/mojom/menu_source_type.mojom-forward.h"
++#include "cc/paint/paint_flags.h"
+ #include "ui/color/color_provider.h"
+ #include "ui/compositor/layer.h"
++#if BUILDFLAG(IS_LINUX)
++#include "ui/cutefish/cutefish_palette.h"
++#include "ui/cutefish/cutefish_settings.h"
++#endif
+ #include "ui/gfx/animation/tween.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/insets.h"
+ #include "ui/gfx/geometry/rect_conversions.h"
+ #include "ui/gfx/geometry/size.h"
+ #include "ui/gfx/geometry/skia_conversions.h"
+@@ -2248,6 +2255,44 @@
+   drag_context_->SetBoundsRect(GetLocalBounds());
+ }
+ 
++void TabStrip::OnPaint(gfx::Canvas* canvas) {
++#if BUILDFLAG(IS_LINUX)
++  // On Cutefish the tabs of a window's title bar sit in one pill-shaped track
++  // (cutefish-toolkit/src/ui/window_tab_bar.cpp, Strip::paint): the track is
++  // the full height of the bar and as wide as the tabs, the chosen tab is a
++  // lighter pill on it, and the unchosen tabs show it through.  Chromium paints
++  // nothing behind the tabs, so the track is drawn here, under them, and the
++  // inactive tab fill is left transparent by cutefish_chrome_color_mixer.cc.
++  if (cutefish::IsCutefishDesktop() && tab_container_) {
++    gfx::Rect track;
++    const int tab_count = tab_container_->GetTabCount();
++    for (int i = 0; i < tab_count; ++i) {
++      const Tab* tab = tab_container_->GetTabAtModelIndex(i);
++      if (!tab || !tab->GetVisible()) {
++        continue;
++      }
++      // The visible tab is the tab's bounds less the strip padding above it;
++      // the same rectangle HorizontalTabStyleViews builds its shape from
++      // (chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc).
++      gfx::Rect tab_shape = tab->bounds();
++      tab_shape.Inset(gfx::Insets::TLBR(
++          GetLayoutConstant(LayoutConstant::kTabStripPadding), 0,
++          GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0));
++      track.Union(tab_shape);
++    }
++    if (!track.IsEmpty()) {
++      const cutefish::Palette& palette = cutefish::GetPalette(
++          cutefish::CutefishSettings::GetInstance()->IsDarkMode());
++      cc::PaintFlags flags;
++      flags.setAntiAlias(true);
++      flags.setColor(palette.window_tab_bar_track);
++      canvas->DrawRoundRect(gfx::RectF(track), track.height() / 2.0f, flags);
++    }
++  }
++#endif  // BUILDFLAG(IS_LINUX)
++  views::View::OnPaint(canvas);
++}
++
+ void TabStrip::ChildPreferredSizeChanged(views::View* child) {
+   PreferredSizeChanged();
+ }
+--- a/chrome/browser/ui/views/tabs/tab_strip.h
++++ b/chrome/browser/ui/views/tabs/tab_strip.h
+@@ -397,6 +397,7 @@
+   void AddedToWidget() override;
+   void RemovedFromWidget() override;
+   void OnThemeChanged() override;
++  void OnPaint(gfx::Canvas* canvas) override;
+ 
+   // ui::EventHandler:
+   void OnGestureEvent(ui::GestureEvent* event) override;
