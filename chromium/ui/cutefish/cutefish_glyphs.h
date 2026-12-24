@@ -10,11 +10,14 @@
 
 namespace cutefish {
 
-// The stroke width the window control glyphs are drawn with, for a glyph box
-// `size` DIPs across.  The artwork ships as a 14x14 SVG drawn at 1.12
+// The stroke width the window control glyph for `type` is drawn with, for a
+// glyph box `size` DIPs across.  The artwork ships as 14x14 SVGs stroked at
+// 1.12, except the restore glyph at 1.2
 // (cutefish-toolkit/data/icons/window-control-*.svg), and the toolkit scales it
 // with the plate (window_controls.cpp: scaled()).
-float WindowGlyphStrokeWidth(float size);
+float WindowGlyphStrokeWidth(
+    ui::NavButtonProvider::FrameButtonDisplayType type,
+    float size);
 
 // The glyph for one caption control, in a square of `size` DIPs with its top
 // left at the origin.  These are open strokes with round caps and joins, so

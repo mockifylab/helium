@@ -10,14 +10,22 @@ namespace cutefish {
 
 namespace {
 
-// The artwork files are 14x14 with a 1.12 stroke.
+// The artwork files are 14x14; the restore glyph is stroked a little heavier
+// than the other three.
 constexpr float kArtworkViewBox = 14.0f;
 constexpr float kArtworkStrokeWidth = 1.12f;
+constexpr float kRestoreStrokeWidth = 1.2f;
 
 }  // namespace
 
-float WindowGlyphStrokeWidth(float size) {
-  return size * kArtworkStrokeWidth / kArtworkViewBox;
+float WindowGlyphStrokeWidth(
+    ui::NavButtonProvider::FrameButtonDisplayType type,
+    float size) {
+  const float width =
+      type == ui::NavButtonProvider::FrameButtonDisplayType::kRestore
+          ? kRestoreStrokeWidth
+          : kArtworkStrokeWidth;
+  return size * width / kArtworkViewBox;
 }
 
 SkPath WindowGlyphPath(ui::NavButtonProvider::FrameButtonDisplayType type,

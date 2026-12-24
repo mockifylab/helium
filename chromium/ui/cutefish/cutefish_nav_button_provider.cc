@@ -88,7 +88,7 @@ void ControlImageSource::DrawGlyph(gfx::Canvas* canvas,
   cc::PaintFlags flags;
   flags.setAntiAlias(true);
   flags.setStyle(cc::PaintFlags::kStroke_Style);
-  flags.setStrokeWidth(WindowGlyphStrokeWidth(artwork));
+  flags.setStrokeWidth(WindowGlyphStrokeWidth(type_, artwork));
   flags.setStrokeCap(cc::PaintFlags::Cap::kRound_Cap);
   flags.setStrokeJoin(cc::PaintFlags::Join::kRound_Join);
   flags.setColor(ink);
