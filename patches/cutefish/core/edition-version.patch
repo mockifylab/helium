@@ -1,0 +1,14 @@
+--- a/base/version_info/version_info_values.h.version
++++ b/base/version_info/version_info_values.h.version
+@@ -11,7 +11,10 @@
+ #if !BUILDFLAG(IS_ANDROID)
+ #define PRODUCT_VERSION "@MAJOR@.@MINOR@.@BUILD@.@PATCH@"
+ #endif
+-#define HELIUM_PRODUCT_VERSION "@HELIUM_MAJOR@.@HELIUM_MINOR@.@HELIUM_PATCH@.@HELIUM_PLATFORM@"
++// The edition names itself outright: utils/helium_version.py writes HELIUM_VERSION
++// from the platform tree's version.txt when it has one, and falls back to the
++// four derived parts when it has not.  See cutefish/core/edition-version.patch.
++#define HELIUM_PRODUCT_VERSION "@HELIUM_VERSION@"
+ #define LAST_CHANGE "@LASTCHANGE@"
+ #define IS_OFFICIAL_BUILD @OFFICIAL_BUILD@
+ 
