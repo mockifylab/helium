@@ -507,3 +507,4 @@ cutefish/linux/profile-directory.patch
 cutefish/linux/native-frame-theme.patch
 cutefish/ui/toolbar-plates.patch
 cutefish/core/edition-version.patch
+cutefish/core/low-memory-defaults.patch

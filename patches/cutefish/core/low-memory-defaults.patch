@@ -1,0 +1,77 @@
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -50,6 +50,7 @@
+ #include "base/strings/string_util.h"
+ #include "base/strings/stringprintf.h"
+ #include "base/supports_user_data.h"
++#include "base/system/sys_info.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/types/expected.h"
+ #include "base/types/expected_macros.h"
+@@ -1641,7 +1642,11 @@ void ChromeContentBrowserClient::Registe
+   registry->RegisterBooleanPref(prefs::kHeliumWidevineConsent, false);
+   registry->RegisterBooleanPref(prefs::kHeliumProtectedContentEnabled, true);
+   registry->RegisterFilePathPref(prefs::kDiskCacheDir, base::FilePath());
+-  registry->RegisterIntegerPref(prefs::kDiskCacheSize, 0);
++  // Helium - Cutefish Edition: Chromium leaves the HTTP cache unbounded and lets
++  // the disk-cache library size it from the free space on the partition, which
++  // is how a browser ends up holding a gigabyte of video fragments on a 128 GB
++  // netbook SSD.  100 MiB is enough for the assets a session actually reuses.
++  registry->RegisterIntegerPref(prefs::kDiskCacheSize, 104857600);
+   registry->RegisterStringPref(prefs::kIsolateOrigins, std::string());
+   registry->RegisterBooleanPref(prefs::kSitePerProcess, false);
+   registry->RegisterBooleanPref(prefs::kTabFreezingEnabled, true);
+@@ -1909,6 +1914,28 @@ bool ChromeContentBrowserClient::AllowGp
+ #endif
+ }
+ 
++// Helium - Cutefish Edition: the renderer pool is what decides whether a
++// low-memory machine swaps or keeps up.  Chromium's own table
++// (GetMaxRendererProcessCount in render_process_host_impl.cc) scales with the
++// page load count rather than with installed memory, so a 4 GiB netbook gets the
++// same ceiling as a workstation.  Returning a size here short-circuits that
++// table; returning 0 falls through to it, which is what a machine with more than
++// 16 GiB of RAM wants - there the default is not the problem.
++//
++// The edition keeps every tab's renderer reachable from the vertical rail, so
++// the cap is what stops "all tabs live" from meaning "all tabs resident".
++size_t ChromeContentBrowserClient::GetMaxRendererProcessCountOverride() {
++  const uint64_t total_gib =
++      base::SysInfo::AmountOfTotalPhysicalMemory().InGiB();
++  if (total_gib <= 8) {
++    return 8U;
++  }
++  if (total_gib <= 16) {
++    return 14U;
++  }
++  return 0U;
++}
++
+ void ChromeContentBrowserClient::RenderProcessWillLaunch(
+     content::RenderProcessHost* host) {
+   Profile* profile = Profile::FromBrowserContext(host->GetBrowserContext());
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -215,6 +215,7 @@ class ChromeContentBrowserClient : publi
+       const content::StoragePartitionConfig& partition_config) override;
+   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
+       content::WebContents* web_contents) override;
++  size_t GetMaxRendererProcessCountOverride() override;
+   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
+   bool AllowGpuLaunchRetryOnIOThread() override;
+   std::optional<GURL> GetEffectiveURL(content::BrowserContext* browser_context,
+--- a/components/performance_manager/public/user_tuning/prefs.h
++++ b/components/performance_manager/public/user_tuning/prefs.h
+@@ -38,7 +38,11 @@ inline constexpr char kMemorySaverModeSt
+ inline constexpr char kMemorySaverModeTimeBeforeDiscardInMinutes[] =
+     "performance_tuning.high_efficiency_mode.time_before_discard_in_minutes";
+ 
+-constexpr int kDefaultMemorySaverModeTimeBeforeDiscardInMinutes = 120;
++// Helium - Cutefish Edition: the edition is aimed at machines with little
++// memory, where a background tab is worth freeing a minute after it goes away
++// rather than after two hours.  Helium already registers
++// |kMemorySaverModeState| as enabled by default; this shortens the wait.
++constexpr int kDefaultMemorySaverModeTimeBeforeDiscardInMinutes = 15;
+ 
+ enum class MemorySaverModeAggressiveness {
+   kConservative = 0,
