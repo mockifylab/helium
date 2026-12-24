@@ -508,3 +508,4 @@ cutefish/linux/native-frame-theme.patch
 cutefish/ui/toolbar-plates.patch
 cutefish/core/edition-version.patch
 cutefish/core/low-memory-defaults.patch
+cutefish/ui/top-bar-geometry.patch
