@@ -1,0 +1,56 @@
+--- a/chrome/browser/ui/views/BUILD.gn
++++ b/chrome/browser/ui/views/BUILD.gn
+@@ -1338,8 +1338,14 @@ source_set("chrome_browser_main_extra_pa
+     ]
+   }
+   if (use_aura && is_linux) {
+-    public += [ "chrome_browser_main_extra_parts_views_linux.h" ]
+-    sources += [ "chrome_browser_main_extra_parts_views_linux.cc" ]
++    public += [
++      "chrome_browser_main_extra_parts_views_linux.h",
++      "toolbar/cutefish_toolbar_plate.h",
++    ]
++    sources += [
++      "chrome_browser_main_extra_parts_views_linux.cc",
++      "toolbar/cutefish_toolbar_plate.cc",
++    ]
+     deps += [
+       "//build/config/linux/dbus:buildflags",
+       "//chrome/app:branded_strings",
+--- a/chrome/browser/ui/views/toolbar/toolbar_button.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_button.cc
+@@ -25,6 +25,7 @@
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/chrome_layout_provider.h"
+ #include "chrome/browser/ui/views/chrome_typography.h"
++#include "chrome/browser/ui/views/toolbar/cutefish_toolbar_plate.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
+ #include "components/user_education/common/user_education_class_properties.h"
+ #include "third_party/skia/include/core/SkPath.h"
+@@ -40,6 +41,10 @@
+ #include "ui/base/ui_base_features.h"
+ #include "ui/color/color_provider.h"
+ #include "ui/compositor/paint_recorder.h"
++// The plate below comes from //ui/cutefish, which is only built for Linux.
++#if BUILDFLAG(IS_LINUX)
++#include "ui/cutefish/cutefish_desktop.h"
++#endif  // BUILDFLAG(IS_LINUX)
+ #include "ui/display/display.h"
+ #include "ui/display/screen.h"
+ #include "ui/gfx/color_utils.h"
+@@ -205,6 +210,15 @@ void ToolbarButton::UpdateColorsAndInset
+     SetBackground(nullptr);
+     const auto* cp = GetColorProvider();
+     if (cp) {
++#if BUILDFLAG(IS_LINUX)
++      // A Cutefish toolbar button sits on the same glassy plate as the caption
++      // controls; Chromium's own background is a flat rounded rectangle that is
++      // only painted while the button is lit, so there was nothing behind the
++      // arrows to match the close, minimize and maximize buttons with.
++      if (cutefish::IsCutefishDesktop()) {
++        SetBackground(cutefish::CreateToolbarPlateBackground());
++      } else
++#endif  // BUILDFLAG(IS_LINUX)
+       if (default_background_color_id_ != kChromeColorsStart) {
+         int left_corner_radius = GetCornerRadiusFor(Edge::kLeft);
+         int right_corner_radius = GetCornerRadiusFor(Edge::kRight);

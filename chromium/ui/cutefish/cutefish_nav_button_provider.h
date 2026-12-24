@@ -8,13 +8,40 @@
 #include <map>
 
 #include "base/containers/flat_map.h"
+#include "third_party/skia/include/core/SkRect.h"
 #include "ui/base/ui_base_types.h"
 #include "ui/gfx/geometry/insets.h"
+#include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/linux/nav_button_provider.h"
 
+namespace gfx {
+class Canvas;
+}
+
 namespace cutefish {
+
+// How lit a control's plate is.  Kept separate from
+// ui::NavButtonProvider::ButtonState so that the toolbar buttons, which are not
+// caption buttons, can ask for the same plate without pulling in ui/linux.
+enum class PlateState { kNormal, kHovered, kPressed, kDisabled };
+
+// Paints the plate a control sits on, without a glyph: the flat opaque fill for
+// its state, the light mode's shadow under it and the rim over it.  `plate` is
+// the square the control occupies and `radius` how round its corners are, so the
+// same call gives the caption controls their disc and the toolbar buttons their
+// rounded square.
+//
+// The colours are the edition's spec; the shadow, the rim and the disabled
+// opacity come from cutefish-toolkit/src/ui/window_controls.cpp
+// (paintPlateBody, paintLightRim, multiplyOpacity).  The toolbar buttons use this
+// too, which is why it is here rather than buried in the image source below.
+void PaintControlPlate(gfx::Canvas* canvas,
+                       const SkRect& plate,
+                       PlateState state,
+                       bool dark,
+                       float radius);
 
 // Draws the browser's caption buttons the way the Cutefish toolkit draws its
 // own: a round glass plate carrying a stroked glyph, darkening (in light mode)

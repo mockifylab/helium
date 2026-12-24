@@ -43,6 +43,121 @@ constexpr SkColor4f Black(float alpha) {
 
 constexpr SkColor4f kClear = SkColor4f{0.0f, 0.0f, 0.0f, 0.0f};
 
+// The caption button's state as the plate painter wants it.
+PlateState PlateStateOf(ButtonState state) {
+  switch (state) {
+    case ButtonState::kHovered:
+      return PlateState::kHovered;
+    case ButtonState::kPressed:
+      return PlateState::kPressed;
+    case ButtonState::kDisabled:
+      return PlateState::kDisabled;
+    case ButtonState::kNormal:
+      break;
+  }
+  return PlateState::kNormal;
+}
+
+}  // namespace
+
+void PaintControlPlate(gfx::Canvas* canvas,
+                       const SkRect& plate,
+                       PlateState state,
+                       bool dark,
+                       float radius) {
+  const float side = plate.height();
+  radius = std::clamp(radius, 0.0f, side / 2.0f);
+  const SkRRect rrect = SkRRect::MakeRectXY(plate, radius, radius);
+
+  cc::PaintFlags flags;
+  flags.setAntiAlias(true);
+  flags.setStyle(cc::PaintFlags::kFill_Style);
+
+  // Light mode lays a faint shadow under the plate; dark mode does not
+  // (window_controls.cpp: paintPlateBody()).
+  if (!dark) {
+    cc::PaintFlags shadow_flags;
+    shadow_flags.setAntiAlias(true);
+    shadow_flags.setStyle(cc::PaintFlags::kFill_Style);
+    // Nothing of the shape itself shows: gfx::CreateShadowDrawLooper() draws
+    // the original paint last, and it is transparent.  The shadow's blur field
+    // is a CSS-like radius, which that helper halves before turning it into a
+    // sigma, hence the four.
+    const int sigma = std::lround(side * kControlShadowSigmaFactor);
+    shadow_flags.setColor(SK_ColorTRANSPARENT);
+    shadow_flags.setLooper(gfx::CreateShadowDrawLooper({gfx::ShadowValue(
+        gfx::Vector2d(0, std::lround(side * kControlShadowOffsetFactor)),
+        4 * sigma, WithAlpha(SK_ColorBLACK, 0.04),
+        /*is_pill_shaped=*/radius * 2.0f >= side)}));
+    canvas->sk_canvas()->drawRRect(rrect, shadow_flags);
+  }
+
+  const bool hovered = state == PlateState::kHovered;
+  const bool pressed = state == PlateState::kPressed;
+  const Palette& palette = GetPalette(dark);
+
+  // A disabled control keeps its shape at this opacity
+  // (window_controls.cpp: multiplyOpacity()).
+  if (state == PlateState::kDisabled) {
+    canvas->SaveLayerAlpha(AlphaOf(kControlDisabledOpacity));
+  } else {
+    canvas->Save();
+  }
+
+  canvas->sk_canvas()->clipRRect(rrect, true);
+
+  // One flat, opaque colour: the spec's fill, its hover, or the hover stepped by
+  // the toolkit's push-button factor.  The toolkit builds a plate out of
+  // translucent white gradients laid on the window, whose surface is the
+  // desktop's blurred backdrop; Chromium cannot ask for that blur (see
+  // cutefish_chrome_color_mixer.cc), so the gradients read as transparency
+  // rather than as glass.  A flat disc of the spec's own colour is what the
+  // reference mockup shows.
+  flags.setColor(pressed        ? palette.control_plate_pressed
+                 : hovered      ? palette.control_plate_hovered
+                                : palette.control_plate);
+  canvas->sk_canvas()->drawRect(plate, flags);
+
+  canvas->Restore();
+
+  // The rim.  Both modes work it along the outline's angle, so it is strongest
+  // at the sides and gone at the top and bottom; for a round plate a vertical
+  // gradient across the stroke follows the same curve.  The light rim's alpha
+  // runs 0.10 at the top, 0.32 in the middle, 0.14 at the bottom
+  // (window_controls.cpp: paintLightRim()); the dark line is 0.65 at the sides
+  // and absent at the top and bottom (window_controls.cpp: lineAt()).
+  {
+    // SkRRect has no makeInset(); inset() edits in place and rescales the radii
+    // to match, which is what the light mode's inner line needs.
+    SkRRect stroked = rrect;
+    if (!dark) {
+      stroked.inset(kControlRim / 2.0f, kControlRim / 2.0f);
+    }
+    cc::PaintFlags rim_flags;
+    rim_flags.setAntiAlias(true);
+    rim_flags.setStyle(cc::PaintFlags::kStroke_Style);
+    rim_flags.setStrokeWidth(kControlRim);
+    const SkPoint points[2] = {SkPoint::Make(0, plate.fTop),
+                               SkPoint::Make(0, plate.fBottom)};
+    const float positions[3] = {0.0f, 0.5f, 1.0f};
+    SkColor4f colors[3] = {kClear, kClear, kClear};
+    if (dark) {
+      colors[0] = kClear;
+      colors[1] = Black(kDarkEdgeLineAlpha);
+      colors[2] = kClear;
+    } else {
+      colors[0] = Black(kLightRimAlphaTop);
+      colors[1] = Black(kLightRimAlphaMiddle);
+      colors[2] = Black(kLightRimAlphaBottom);
+    }
+    rim_flags.setShader(cc::PaintShader::MakeLinearGradient(
+        points, colors, positions, 3, SkTileMode::kClamp));
+    canvas->sk_canvas()->drawRRect(stroked, rim_flags);
+  }
+}
+
+namespace {
+
 // The glassy plate, glyph and all.  One instance per (button, state);
 // gfx::CanvasImageSource rasterizes it on demand at each device scale and
 // gfx::ImageSkia keeps the result.
@@ -107,138 +222,13 @@ void ControlImageSource::DrawGlyph(gfx::Canvas* canvas,
 void ControlImageSource::DrawPlate(gfx::Canvas* canvas,
                                    const SkRect& plate,
                                    bool dark) const {
-  const float side = plate_side_;
-  const float radius = side / 2.0f;
-  const SkRRect rrect = SkRRect::MakeRectXY(plate, radius, radius);
-
-  cc::PaintFlags flags;
-  flags.setAntiAlias(true);
-  flags.setStyle(cc::PaintFlags::kFill_Style);
-
-  // Light mode lays a faint shadow under the plate; dark mode does not
-  // (window_controls.cpp: paintPlateBody()).
-  if (!dark) {
-    cc::PaintFlags shadow_flags;
-    shadow_flags.setAntiAlias(true);
-    shadow_flags.setStyle(cc::PaintFlags::kFill_Style);
-    // Nothing of the shape itself shows: gfx::CreateShadowDrawLooper() draws
-    // the original paint last, and it is transparent.  The shadow's blur field
-    // is a CSS-like radius, which that helper halves before turning it into a
-    // sigma, hence the four.
-    const int sigma = std::lround(side * kControlShadowSigmaFactor);
-    shadow_flags.setColor(SK_ColorTRANSPARENT);
-    shadow_flags.setLooper(gfx::CreateShadowDrawLooper({gfx::ShadowValue(
-        gfx::Vector2d(0, std::lround(side * kControlShadowOffsetFactor)),
-        4 * sigma, WithAlpha(SK_ColorBLACK, 0.04),
-        /*is_pill_shaped=*/true)}));
-    canvas->sk_canvas()->drawRRect(rrect, shadow_flags);
-  }
+  // A caption control is a disc: the spec's 20 DIP circle, radius half
+  // its side.
+  PaintControlPlate(canvas, plate, PlateStateOf(state_), dark,
+                    plate_side_ / 2.0f);
 
   const bool hovered = state_ == ButtonState::kHovered;
   const bool pressed = state_ == ButtonState::kPressed;
-  const double overlay = pressed ? kControlPressedOverlay
-                                 : (hovered ? kControlHoverOverlay : 0.0);
-  const double body = dark ? kDarkBodyWeight : kLightBodyWeight;
-
-  // The plate and the glyph together fade out when the control is disabled
-  // (window_controls.cpp: multiplyOpacity()).
-  if (state_ == ButtonState::kDisabled) {
-    canvas->SaveLayerAlpha(AlphaOf(kControlDisabledOpacity));
-  } else {
-    canvas->Save();
-  }
-
-  canvas->sk_canvas()->clipRRect(rrect, true);
-
-  // A horizontal band, brightest in the middle of the plate.
-  {
-    const SkPoint points[2] = {SkPoint::Make(plate.fLeft, 0),
-                               SkPoint::Make(plate.fRight, 0)};
-    const SkColor4f colors[3] = {
-        White(kBodyGradientLeadingAlpha * body),
-        White(kBodyGradientCentreAlpha * body),
-        White(kBodyGradientLeadingAlpha * body),
-    };
-    const float positions[3] = {0.0f, 0.5f, 1.0f};
-    flags.setShader(cc::PaintShader::MakeLinearGradient(
-        points, colors, positions, 3, SkTileMode::kClamp));
-    canvas->sk_canvas()->drawRect(plate, flags);
-    flags.setShader(nullptr);
-  }
-
-  // A vertical lift through the lower half of the plate.
-  {
-    const SkPoint points[2] = {
-        SkPoint::Make(0, plate.fTop + kBodyGradientVerticalStart * side),
-        SkPoint::Make(0, plate.fTop + kBodyGradientVerticalEnd * side)};
-    const SkColor4f colors[2] = {White(0.0f),
-                                 White(kBodyGradientVerticalAlpha * body)};
-    flags.setShader(cc::PaintShader::MakeLinearGradient(points, colors, nullptr,
-                                                        2, SkTileMode::kClamp));
-    canvas->sk_canvas()->drawRect(plate, flags);
-    flags.setShader(nullptr);
-  }
-
-  // Light plates carry a gloss: bright along the top edge, bright again along
-  // the bottom (window_controls.cpp: paintPlateBody(), the !dark branch).
-  if (!dark) {
-    const SkPoint points[2] = {SkPoint::Make(0, plate.fTop),
-                               SkPoint::Make(0, plate.fBottom)};
-    const SkColor4f colors[10] = {
-        White(1.0f),  White(1.0f),   White(0.5f),  White(0.25f), White(0.0f),
-        White(0.0f),  White(0.3f),   White(0.6f),  White(1.0f),  White(1.0f),
-    };
-    const float positions[10] = {0.0f, 0.035f, 0.07f, 0.12f,  0.25f,
-                                 0.85f, 0.93f,  0.955f, 0.97f, 1.0f};
-    flags.setShader(cc::PaintShader::MakeLinearGradient(
-        points, colors, positions, 10, SkTileMode::kClamp));
-    canvas->sk_canvas()->drawRect(plate, flags);
-    flags.setShader(nullptr);
-  }
-
-  // Hovering darkens a light plate and brightens a dark one.
-  if (overlay > 0.0) {
-    flags.setColor(dark ? WithAlpha(SK_ColorWHITE, overlay)
-                        : WithAlpha(SK_ColorBLACK, overlay));
-    canvas->sk_canvas()->drawRect(plate, flags);
-  }
-
-  canvas->Restore();
-
-  // The rim.  Both modes work it along the outline's angle, so it is strongest
-  // at the sides and gone at the top and bottom; for a round plate a vertical
-  // gradient across the stroke follows the same curve.  The light rim's alpha
-  // runs 0.10 at the top, 0.32 in the middle, 0.14 at the bottom
-  // (window_controls.cpp: paintLightRim()); the dark line is 0.65 at the sides
-  // and absent at the top and bottom (window_controls.cpp: lineAt()).
-  {
-    // SkRRect has no makeInset(); inset() edits in place and rescales the radii
-    // to match, which is what the light mode's inner line needs.
-    SkRRect stroked = rrect;
-    if (!dark) {
-      stroked.inset(kControlRim / 2.0f, kControlRim / 2.0f);
-    }
-    cc::PaintFlags rim_flags;
-    rim_flags.setAntiAlias(true);
-    rim_flags.setStyle(cc::PaintFlags::kStroke_Style);
-    rim_flags.setStrokeWidth(kControlRim);
-    const SkPoint points[2] = {SkPoint::Make(0, plate.fTop),
-                               SkPoint::Make(0, plate.fBottom)};
-    const float positions[3] = {0.0f, 0.5f, 1.0f};
-    SkColor4f colors[3] = {kClear, kClear, kClear};
-    if (dark) {
-      colors[0] = kClear;
-      colors[1] = Black(kDarkEdgeLineAlpha);
-      colors[2] = kClear;
-    } else {
-      colors[0] = Black(kLightRimAlphaTop);
-      colors[1] = Black(kLightRimAlphaMiddle);
-      colors[2] = Black(kLightRimAlphaBottom);
-    }
-    rim_flags.setShader(cc::PaintShader::MakeLinearGradient(
-        points, colors, positions, 3, SkTileMode::kClamp));
-    canvas->sk_canvas()->drawRRect(stroked, rim_flags);
-  }
 
   // The glyph, weak while the window is inactive and the pointer is elsewhere.
   const bool strong = active_ || hovered || pressed;
@@ -247,7 +237,8 @@ void ControlImageSource::DrawPlate(gfx::Canvas* canvas,
                            : (strong ? kControlInkLightStrong
                                      : kControlInkLightWeak);
   DrawGlyph(canvas, plate,
-            std::lround(kControlGlyphSize * side / kControlButtonSize), ink);
+            std::lround(kControlGlyphSize * plate_side_ / kControlButtonSize),
+            ink);
 }
 
 void ControlImageSource::DrawColoredDot(gfx::Canvas* canvas,
@@ -356,13 +347,15 @@ void CutefishNavButtonProvider::RedrawImages(int top_area_height,
   vertical_margin_ =
       std::max(0, (available - image_size_.height()) / 2);
 
-  // The close button is the leading one, and the desktop keeps a margin before
-  // the row: 4 DIPs in a window, 8 in a dialog (window_header.cpp:
-  // m_buttonMargin, kDialogCloseInset).  The image reserves its own band for the
-  // shadow, which covers most of that already.
-  leading_spacing_ = frame_type_ == ui::FrameType::kDefault
-                         ? kDialogControlMargin - kControlShadowMargin
-                         : kControlMargin - kControlShadowMargin;
+  // The close button is the leading one, and the row is inset from the header's
+  // own padding: 8 DIPs in a dialog, 14 in the browser's top bar (spec:
+  // leftMargin 14; window_header.cpp: m_buttonMargin, kDialogCloseInset).  The
+  // image reserves its own band for the shadow, so the inset is measured from
+  // the outside of that band.
+  leading_spacing_ =
+      frame_type_ == ui::FrameType::kDefault
+          ? kDialogControlMargin - kControlShadowMargin
+          : kControlBrowserMargin - kControlShadowMargin;
   button_margin_ =
       gfx::Insets::TLBR(vertical_margin_, std::max(0, leading_spacing_), 0, 0);
 

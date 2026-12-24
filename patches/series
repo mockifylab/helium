@@ -505,3 +505,4 @@ cutefish/ui/tab-strip.patch
 cutefish/ui/webui-tokens.patch
 cutefish/linux/profile-directory.patch
 cutefish/linux/native-frame-theme.patch
+cutefish/ui/toolbar-plates.patch

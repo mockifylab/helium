@@ -6,18 +6,16 @@
 
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
-#include "ui/cutefish/cutefish_palette.h"
-#include "ui/cutefish/cutefish_settings.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/color/color_mixer.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_recipe.h"
 #include "ui/color/color_transform.h"
+#include "ui/cutefish/cutefish_palette.h"
+#include "ui/cutefish/cutefish_settings.h"
 
 namespace cutefish {
-
 namespace {
-
 // The accent the desktop asked for, or the toolkit's own default.
 //
 // CutefishAppearance pushes the desktop accent into ui::NativeTheme, which puts
@@ -33,7 +31,6 @@ SkColor ResolveHighlight(const ui::ColorProviderKey& key,
   }
   return palette.highlight;
 }
-
 void AddCutefishColors(ui::ColorMixer& mixer,
                        const Palette& base,
                        SkColor highlight,
@@ -44,44 +41,44 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // The toolkit paints the window as `Background` at 0.80 (light) or 0.85
   // (dark) over the compositor's blurred backdrop.  Chromium has no way to ask
   // a Wayland compositor for that blur - ui/ozone implements neither
-  // cutefish-surface-blur-v1 nor ext-background-effect-v1 - so the alpha is
-  // kept and the blur is not: the surface stays translucent, which reads as
-  // glass against a solid desktop and is honest about what is actually drawn.
+  // cutefish-surface-blur-v1 nor ext-background-effect-v1 - so the alpha used
+  // to be kept and the blur was not: the surface was translucent over nothing,
+  // which is what made the top bar and its controls read as transparent.
+  //
+  // The edition's spec asks for a solid matte bar instead, so the frame is
+  // opaque from here down and no colour id below carries an alpha the
+  // compositor would have to fill in.  Only the unfocused step is left
+  // translucent in spirit, and its weight is the toolkit's own: the ratio
+  // between its active and inactive window background alphas.
   // ---------------------------------------------------------------------
-  mixer[ui::kColorFrameActive] = {base.translucent_window_background};
-  mixer[ui::kColorFrameInactive] = {base.translucent_window_background_inactive};
+  mixer[ui::kColorFrameActive] = {base.toolbar};
+  mixer[ui::kColorFrameInactive] = {
+      SkColorMix(base.toolbar, base.background, dark ? 0.07 : 0.11)};
   mixer[kColorToolbar] = {ui::kColorFrameActive};
-
-  // Hairlines, per toolkit_colors.cpp: HeaderSeparator.
-  mixer[kColorToolbarContentAreaSeparator] = {base.header_separator};
+  // Hairlines, per the spec: a 1 pixel separator under the bar.
+  mixer[kColorToolbarContentAreaSeparator] = {base.toolbar_separator};
   mixer[kColorToolbarExtensionSeparatorEnabled] = {base.separator};
   mixer[kColorToolbarSeparatorDefault] = {base.separator};
-
   // Frame text and icons: theme.text, softened when the window is not focused.
   mixer[kColorToolbarText] = {base.text};
   mixer[kColorToolbarButtonIcon] = {base.text};
   mixer[kColorToolbarButtonIconInactive] = {base.disabled_text};
   mixer[kColorFrameCaptionActive] = {base.text};
   mixer[kColorFrameCaptionInactive] = {base.disabled_text};
-
   // ---------------------------------------------------------------------
   // Caption controls.
   //
-  // The toolkit does not tint a control's background from a colour id; it draws
-  // a glass plate whose body comes from the surface beneath it and only overlays
-  // black (light) or white (dark) at 0.04 on hover and 0.08 when pressed.  Those
-  // two overlays are what Chromium's background colour can express, so the plate
-  // itself is drawn by CutefishWindowControlsPainter and these ids carry the
-  // hover and pressed tints.
+  // The plate is drawn by CutefishNavButtonProvider and by the toolbar plate
+  // background, both from the spec's own flat colours; this id is what Chromium
+  // itself lights a caption button with, so it carries the same hover colour
+  // rather than the toolkit's translucent round-button tint.
   // ---------------------------------------------------------------------
-  mixer[kColorCaptionButtonBackground] = {base.round_button_hovered};
-
+  mixer[kColorCaptionButtonBackground] = {base.control_plate_hovered};
   // ---------------------------------------------------------------------
-  // The address bar: a pill on the toolbar.
+  // The address bar: the spec's centred pill.
   // ---------------------------------------------------------------------
-  mixer[kColorLocationBarBackground] = {base.alternate_background};
-  mixer[kColorLocationBarBorder] = {base.separator};
-
+  mixer[kColorLocationBarBackground] = {base.pill_fill};
+  mixer[kColorLocationBarBorder] = {base.pill_border};
   // ---------------------------------------------------------------------
   // Tabs: a recessed track with the chosen tab raised on it.
   //
@@ -105,7 +102,6 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   mixer[kColorTabBackgroundSelectedFrameActive] = {base.window_tab_bar_selected};
   mixer[kColorTabBackgroundSelectedFrameInactive] = {
       base.window_tab_bar_selected};
-
   // An unchosen tab shows the track through it.
   mixer[kColorTabBackgroundInactiveFrameActive] = {
       SkColorSetA(base.window_tab_bar_track, 0)};
@@ -113,21 +109,17 @@ void AddCutefishColors(ui::ColorMixer& mixer,
       SkColorSetA(base.window_tab_bar_track, 0)};
   mixer[kColorTabBackgroundInactiveHoverFrameActive] = {base.item_pressed};
   mixer[kColorTabBackgroundInactiveHoverFrameInactive] = {base.item_pressed};
-
   mixer[kColorTabForegroundActiveFrameActive] = {base.text};
   mixer[kColorTabForegroundInactiveFrameActive] = {base.disabled_text};
   mixer[kColorTabForegroundInactiveFrameInactive] = {base.disabled_text};
-
   // The hairline the toolkit draws between tabs (window_tab_bar.cpp: a 1x14
   // rule), and the pill's own edge, which only light mode has.
   mixer[kColorTabDividerFrameActive] = {base.separator};
   mixer[kColorTabDividerFrameInactive] = {base.separator};
   mixer[kColorTabOutline] = {base.window_tab_bar_selected_edge};
-
   mixer[kColorNewTabButtonCRBackgroundFrameActive] = {base.window_tab_bar_track};
   mixer[kColorNewTabButtonCRBackgroundFrameInactive] = {
       base.window_tab_bar_track};
-
   // ---------------------------------------------------------------------
   // Push buttons.  The toolkit shades these by moving the surface's value, not
   // by laying an overlay on it, so the roles come from the palette rather than
@@ -139,7 +131,6 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   mixer[ui::kColorButtonForegroundDisabled] = {base.disabled_text};
   mixer[ui::kColorButtonBackgroundProminent] = {highlight};
   mixer[ui::kColorButtonForegroundProminent] = {base.highlighted_text};
-
   // ---------------------------------------------------------------------
   // Scrollbars, separators, focus and danger.
   //
@@ -155,7 +146,6 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   mixer[ui::kColorSeparator] = {base.separator};
   mixer[ui::kColorSysStateFocusRing] = {base.button_focus_ring};
   mixer[ui::kColorSysError] = {base.destructive_action};
-
   // ---------------------------------------------------------------------
   // Menus, bubbles and dialogs: secondBackground with separator edges.
   // ---------------------------------------------------------------------
@@ -166,29 +156,24 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   mixer[ui::kColorBubbleBackground] = {base.second_background};
   mixer[ui::kColorBubbleBorder] = {base.separator};
   mixer[ui::kColorTooltipBackground] = {base.tool_tip_background};
-
   // toolkit_colors.cpp: MenuHighlight is the accent at 0.82 (light) or 0.90
   // (dark).  It is read from |highlight| rather than from the palette so that a
   // different desktop accent shows up here as well.
   mixer[ui::kColorMenuSelectionBackground] = {
       WithAlpha(highlight, dark ? 0.90 : 0.82)};
   mixer[ui::kColorMenuItemForegroundSelected] = {base.highlighted_text};
-
   // ---------------------------------------------------------------------
   // Web surfaces that sit inside the window chrome.
   // ---------------------------------------------------------------------
   mixer[kColorNewTabPageBackground] = {base.background};
   mixer[kColorBookmarkBarBackground] = {base.background};
-
   // The Material ramp that most of the rest of the UI reads from.  Chromium
   // builds it from key.user_color when the source is the accent; making the
   // system colours agree with the palette keeps WebUI and native views from
   // disagreeing about what "the accent" is.
   mixer[ui::kColorSysSecondaryContainer] = {base.alternate_background};
 }
-
 }  // namespace
-
 void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
                                  const ui::ColorProviderKey& key) {
   // Only on the desktop whose look this is.  Anywhere else Chromium's own
@@ -196,22 +181,18 @@ void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
   if (!IsCutefishDesktop()) {
     return;
   }
-
   // A custom theme, or increased contrast, means the user (or the toolkit) has
   // asked for colours of its own.  Helium applies the same gate for the same
   // reason; see AddHeliumChromeColorMixer().
   if (!ShouldApplyChromeMaterialOverrides(key)) {
     return;
   }
-
   const bool dark_mode =
       key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
   const Palette& base = GetPalette(dark_mode);
   const SkColor highlight = ResolveHighlight(key, base);
-
   ui::ColorMixer& mixer = provider->AddMixer();
   AddCutefishColors(mixer, base, highlight, dark_mode);
-
   // The accent drives selection, focus rings and the app menu badge, so it is
   // written last: the role assignments above must not shadow it.
   mixer[ui::kColorSysPrimary] = {highlight};
@@ -219,5 +200,4 @@ void AddCutefishChromeColorMixer(ui::ColorProvider* provider,
   mixer[ui::kColorSysPrimaryContainer] = {highlight};
   mixer[ui::kColorSysHeader] = {base.background};
 }
-
 }  // namespace cutefish

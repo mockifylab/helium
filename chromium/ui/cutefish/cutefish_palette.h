@@ -11,15 +11,23 @@ namespace cutefish {
 
 // Design tokens for the Cutefish appearance.
 //
-// Every value here is transcribed from the Cutefish toolkit, which is the
-// authority for what the desktop looks like; nothing is invented:
+// Two authorities, and every value names the one it came from:
+//
+//  (1) The Cutefish toolkit, which decides anything the spec below leaves open:
 //   cutefish-toolkit/src/ui/theme.h            (radii, spacing, accents)
 //   cutefish-toolkit/src/ui/theme.cpp          (light and dark base colors)
 //   cutefish-toolkit/src/ui/toolkit_colors.cpp (derived roles and alphas)
-//   cutefish-toolkit/src/ui/window_controls.h  (caption button metrics)
 //   cutefish-toolkit/src/ui/window_controls.cpp (caption painting)
 //   cutefish-toolkit/src/ui/window_header.cpp  (caption placement)
 //   cutefish-toolkit/src/ui/window_tab_bar.cpp (tab bar metrics)
+//
+//  (2) The edition's own UI spec, restated in the "The chrome, per the spec"
+//   block below and measured against its reference mockup.  Where the two
+//   disagree - the caption control is 20 DIPs there and 22 in the toolkit, the
+//   plate is a flat fill there and a glassy gradient in the toolkit - the spec
+//   wins, because it is what this edition is meant to look like.  Values the
+//   spec does not give are still derived from the toolkit and marked as such.
+//   Nothing is invented without a note saying so.
 //
 // Lengths are in DIPs, which is what the toolkit calls "logical pixels".
 
@@ -52,24 +60,31 @@ constexpr double SmallFontSizeDip(double points) {
 }
 
 // ----------------------------------------------------------------------------
-// Window header and caption controls (window_header.cpp, window_controls.h).
+// Window header and caption controls.
+//
+// The metrics marked "spec" are the unified top bar of the edition's UI spec:
+// 44 DIPs tall, three 20 DIP circular controls, 8 apart, 14 in from the corner.
+// The mockup measures 41 and 19 at its own scale, which is the same layout.
 // ----------------------------------------------------------------------------
-// The header bar is 40 DIPs tall unless an app asks otherwise.
-inline constexpr int kHeaderHeight = 40;
+// The header bar is 44 DIPs tall (spec; the toolkit's own header is 40).
+inline constexpr int kHeaderHeight = 44;
 // The controls sit in the 32-pixel slot the apps centre their margins on.
 inline constexpr int kControlHeaderSlot = 32;
 // Gap from the top and the start of the header, 4 by default and 8 in dialogs.
 inline constexpr int kControlMargin = 4;
 inline constexpr int kDialogControlMargin = 8;
-// A control is drawn in a square this wide.
-inline constexpr int kControlButtonSize = 22;
-// Gap between two neighbouring controls.
-inline constexpr int kControlSpacing = 6;
+// Gap before the caption row in the browser's top bar (spec: leftMargin 14).
+inline constexpr int kControlBrowserMargin = 14;
+// A control is drawn in a square this wide (spec; the toolkit uses 22).
+inline constexpr int kControlButtonSize = 20;
+// Gap between two neighbouring controls (spec; the toolkit uses 6).
+inline constexpr int kControlSpacing = 8;
 // Gap between the coloured dots, which sit closer than the plates.
 inline constexpr int kControlColoredSpacing = 1;
 // Room left around a plate for its shadow (window_controls.h: kShadowMargin).
 inline constexpr int kControlShadowMargin = 5;
-// The glyph drawn inside a control (window_controls.cpp: kArtwork).
+// The glyph drawn inside a control (window_controls.cpp: kArtwork).  The spec
+// gives no glyph size; 14 in a 22 stays about the same share of a 20.
 inline constexpr int kControlGlyphSize = 14;
 // The dot drawn when the desktop asks for coloured controls (kColoredPlate).
 inline constexpr int kControlColoredPlateSize = 14;
@@ -86,37 +101,91 @@ inline constexpr double kControlShadowOffsetFactor = 0.06;
 // (window_controls.cpp: visualRect()).
 inline constexpr double kControlShadowReachSigmas = 1.5;
 
-// Ink of a caption glyph (window_controls.cpp: inkColor()).  Weak while the
-// window is inactive and the pointer is elsewhere.
+// Ink of a caption glyph.  The spec gives one colour per appearance; the weak
+// form, used while the window is inactive and the pointer is elsewhere, is that
+// colour at the toolkit's own inactive alpha (window_controls.cpp: inkColor()).
 inline constexpr SkColor kControlInkLightStrong =
-    SkColorSetARGB(0xFF, 0x0C, 0x0C, 0x0C);
+    SkColorSetRGB(0x3A, 0x3A, 0x3C);
 inline constexpr SkColor kControlInkLightWeak =
-    SkColorSetARGB(0x80, 0x0C, 0x0C, 0x0C);
-inline constexpr SkColor kControlInkDarkStrong =
-    SkColorSetARGB(0xFF, 0xFF, 0xFF, 0xFF);
+    SkColorSetARGB(0x80, 0x3A, 0x3A, 0x3C);
+inline constexpr SkColor kControlInkDarkStrong = SkColorSetRGB(0xE5, 0xE5, 0xEA);
 inline constexpr SkColor kControlInkDarkWeak =
-    SkColorSetARGB(0x80, 0xFF, 0xFF, 0xFF);
+    SkColorSetARGB(0x80, 0xE5, 0xE5, 0xEA);
+
+// ----------------------------------------------------------------------------
+// The chrome, per the edition's UI spec.
+//
+// These are the spec's own values, not the toolkit's; the toolkit's palette
+// above still supplies everything the spec is silent about.  Each pair is
+// dark then light.
+// ----------------------------------------------------------------------------
+// The unified top bar: 44 DIPs tall, matte, with a hairline along its bottom.
+inline constexpr SkColor kToolbarDark = SkColorSetRGB(0x23, 0x23, 0x25);
+inline constexpr SkColor kToolbarLight = SkColorSetRGB(0xF5, 0xF5, 0xF7);
+inline constexpr SkColor kToolbarSeparatorDark = SkColorSetRGB(0x34, 0x34, 0x38);
+inline constexpr SkColor kToolbarSeparatorLight =
+    SkColorSetRGB(0xE2, 0xE2, 0xE6);
+// The hairline round the window itself.
+inline constexpr SkColor kFrameBorderDark = SkColorSetRGB(0x38, 0x38, 0x3C);
+inline constexpr SkColor kFrameBorderLight = SkColorSetRGB(0xD8, 0xD8, 0xDC);
+// A control's plate: a flat opaque disc, lit to a second flat colour on hover.
+inline constexpr SkColor kControlFillDark = SkColorSetRGB(0x32, 0x32, 0x35);
+inline constexpr SkColor kControlFillLight = SkColorSetRGB(0xE4, 0xE4, 0xE8);
+inline constexpr SkColor kControlHoverDark = SkColorSetRGB(0x44, 0x44, 0x48);
+inline constexpr SkColor kControlHoverLight = SkColorSetRGB(0xD4, 0xD4, 0xD8);
+// The spec gives no pressed colour.  The toolkit's own push buttons step the
+// surface's value by 1.1 (toolkit_colors.cpp: ButtonBackgroundPressed), so the
+// plate takes the same step from its hover colour and nothing is invented.
+inline constexpr double kControlPressedStep = 1.1;
+
+// The centred pill: 28 DIPs tall, 8 of corner, from 280 to 540 wide.
+inline constexpr int kPillHeight = 28;
+inline constexpr float kPillRadius = 8.0f;
+inline constexpr int kPillMinimumWidth = 280;
+inline constexpr int kPillMaximumWidth = 540;
+inline constexpr SkColor kPillFillDark = SkColorSetRGB(0x32, 0x32, 0x35);
+inline constexpr SkColor kPillFillLight = SkColorSetRGB(0xE8, 0xE8, 0xEC);
+inline constexpr SkColor kPillBorderDark = SkColorSetRGB(0x42, 0x42, 0x46);
+inline constexpr SkColor kPillBorderLight = SkColorSetRGB(0xD6, 0xD6, 0xDC);
+
+// A toolbar button: 28 DIPs square with 7 of corner, 6 apart.
+inline constexpr int kToolbarButtonSize = 28;
+inline constexpr float kToolbarButtonRadius = 7.0f;
+inline constexpr int kToolbarButtonSpacing = 6;
+inline constexpr int kToolbarRightMargin = 12;
+
+// The vertical tab rail on the right: 42 wide, favicons 28 square, 8 apart,
+// 10 in from the top, and a new-tab disc of 26 below them.
+inline constexpr int kTabRailWidth = 42;
+inline constexpr int kTabRailFaviconSize = 28;
+inline constexpr int kTabRailSpacing = 8;
+inline constexpr int kTabRailTopMargin = 10;
+inline constexpr int kTabRailNewTabSize = 26;
+inline constexpr SkColor kTabRailBackgroundDark = SkColorSetRGB(0x1E, 0x1E, 0x20);
+inline constexpr SkColor kTabRailBackgroundLight =
+    SkColorSetRGB(0xEF, 0xEF, 0xF2);
+inline constexpr SkColor kTabRailBorderDark = SkColorSetRGB(0x30, 0x30, 0x34);
+inline constexpr SkColor kTabRailBorderLight = SkColorSetRGB(0xE0, 0xE0, 0xE5);
+// The chosen tab: a 2 ring and a tinted backdrop, plus a 3x16 pill on the
+// inner edge.
+inline constexpr int kTabRailRingWidth = 2;
+inline constexpr int kTabRailAccentWidth = 3;
+inline constexpr int kTabRailAccentHeight = 16;
+inline constexpr SkColor kAccentGreenDark = SkColorSetRGB(0x34, 0xC7, 0x59);
+inline constexpr SkColor kAccentGreenLight = SkColorSetRGB(0x28, 0xA7, 0x45);
+inline constexpr SkColor kTabActiveBackdropDark =
+    SkColorSetRGB(0x24, 0x38, 0x2C);
+inline constexpr SkColor kTabActiveBackdropLight =
+    SkColorSetRGB(0xE2, 0xF4, 0xE8);
+
+// Text on the pill.
+inline constexpr SkColor kPillTextDark = SkColorSetRGB(0xF2, 0xF2, 0xF7);
+inline constexpr SkColor kPillTextLight = SkColorSetRGB(0x1C, 0x1C, 0x1E);
 
 // A disabled control keeps its shape at this opacity
 // (window_controls.cpp: paintPlate(), multiplyOpacity()).
 inline constexpr double kControlDisabledOpacity = 0.35;
-// How much the plate darkens (light) or lightens (dark) when lit.
-inline constexpr double kControlHoverOverlay = 0.04;
-inline constexpr double kControlPressedOverlay = 0.08;
 
-// How the plate body is lit (window_controls.cpp: paintPlateBody()).  The
-// plate is a horizontal white gradient, lightest in the middle, plus a
-// vertical one that lifts the lower half; `kDarkBodyWeight` is the `body`
-// factor used in dark mode.
-inline constexpr double kLightBodyWeight = 1.0;
-inline constexpr double kDarkBodyWeight = 0.25;
-// Horizontal stops: leading, centre, trailing.
-inline constexpr double kBodyGradientLeadingAlpha = 0.04;
-inline constexpr double kBodyGradientCentreAlpha = 0.20;
-// Vertical stop: nothing above 30% of the height, this much at 75%.
-inline constexpr double kBodyGradientVerticalStart = 0.30;
-inline constexpr double kBodyGradientVerticalEnd = 0.75;
-inline constexpr double kBodyGradientVerticalAlpha = 0.32;
 // The rim of a light plate, darkest at the middle of its height
 // (window_controls.cpp: paintLightRim()).
 inline constexpr double kLightRimAlphaTop = 0.10;
@@ -190,6 +259,13 @@ struct Palette {
   SkColor round_button_hovered = SK_ColorBLACK;
   SkColor round_button_pressed = SK_ColorBLACK;
 
+  // The plate a control sits on.  The spec's is a flat opaque disc - fill,
+  // hover, pressed - so nothing behind it shows through and the caption buttons
+  // and the toolbar buttons read as solid rather than as smudges on the window.
+  SkColor control_plate = SK_ColorWHITE;
+  SkColor control_plate_hovered = SK_ColorWHITE;
+  SkColor control_plate_pressed = SK_ColorWHITE;
+
   // Push buttons - a dialog's, a settings page's - which the toolkit shades by
   // moving the surface's value up or down rather than by laying an overlay on it.
   SkColor button_background = SK_ColorWHITE;
@@ -208,6 +284,20 @@ struct Palette {
   // The header buttons' tint, which colours the unlit dots
   // (toolkit_colors.cpp: HeaderButtonTint).
   SkColor header_button_tint = SK_ColorBLACK;
+
+  // The chrome of the edition's UI spec, resolved for this appearance.  The
+  // colour mixer reads these rather than the constants, so a value the desktop
+  // can still override - the accent - has one place to be overridden in.
+  SkColor toolbar = SK_ColorWHITE;
+  SkColor toolbar_separator = SK_ColorBLACK;
+  SkColor frame_border = SK_ColorBLACK;
+  SkColor pill_fill = SK_ColorWHITE;
+  SkColor pill_border = SK_ColorBLACK;
+  SkColor pill_text = SK_ColorBLACK;
+  SkColor tab_rail_background = SK_ColorWHITE;
+  SkColor tab_rail_border = SK_ColorBLACK;
+  SkColor tab_active_backdrop = SK_ColorWHITE;
+  SkColor accent_green = SK_ColorBLACK;
 };
 
 // The static palette for an appearance, before any desktop accent is applied.

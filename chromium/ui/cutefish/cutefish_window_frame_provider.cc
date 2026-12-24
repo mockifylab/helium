@@ -61,12 +61,11 @@ constexpr float kInactiveShadowStrength = 0.55f;
 constexpr int kShadowMargin = 24;
 constexpr int kShadowMarginBottom = 30;
 
-// The shell's hairline around a window and the highlight just inside it
-// (decoration/window_visual_style.cpp: kOutlineColor and kDarkOutlineColor,
-// kHighlightColor and kDarkHighlightColor).  kOutlineWidthPx says the line is
-// one *physical* pixel wide, so it is divided by the scale factor when drawn.
-constexpr double kOutlineAlphaLight = 0.05;
-constexpr double kOutlineAlphaDark = 0.7;
+// The highlight just inside the shell's hairline
+// (decoration/window_visual_style.cpp: kHighlightColor and kDarkHighlightColor).
+// The hairline itself is the edition's spec colour, kFrameBorderDark and
+// kFrameBorderLight.  kOutlineWidthPx says the line is one *physical* pixel
+// wide, so it is divided by the scale factor when drawn.
 constexpr double kHighlightAlphaLight = 0.15;
 constexpr double kHighlightAlphaDark = 0.2;
 
@@ -192,11 +191,10 @@ void CutefishWindowFrameProvider::PaintWindowFrame(
   flags.setStyle(cc::PaintFlags::kStroke_Style);
   flags.setStrokeWidth(line_width);
   for (const bool highlight : {false, true}) {
-    flags.setColor(WithAlpha(highlight ? SK_ColorWHITE : SK_ColorBLACK,
-                             highlight ? (dark ? kHighlightAlphaDark
-                                                : kHighlightAlphaLight)
-                                       : (dark ? kOutlineAlphaDark
-                                               : kOutlineAlphaLight)));
+    flags.setColor(highlight
+                       ? WithAlpha(SK_ColorWHITE, dark ? kHighlightAlphaDark
+                                                       : kHighlightAlphaLight)
+                       : (dark ? kFrameBorderDark : kFrameBorderLight));
     // The highlight sits one pixel inside the outline
     // (window_visual_style.cpp: "Drawn just inside the outline").
     SkRRect line = body;

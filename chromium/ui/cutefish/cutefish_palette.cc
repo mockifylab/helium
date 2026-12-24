@@ -166,6 +166,29 @@ Palette MakePalette(bool dark) {
   palette.round_button_pressed =
       WithAlpha(palette.text, dark ? 0.06 : 0.21);
 
+  // The plate of the edition's spec: a flat opaque disc, lit to a flat hover,
+  // and stepped by the toolkit's own push-button factor for the pressed state.
+  palette.control_plate = dark ? kControlFillDark : kControlFillLight;
+  palette.control_plate_hovered =
+      dark ? kControlHoverDark : kControlHoverLight;
+  palette.control_plate_pressed = ScaleValue(palette.control_plate_hovered,
+                                             kControlPressedStep, dark);
+
+  // The rest of the spec's chrome.
+  palette.toolbar = dark ? kToolbarDark : kToolbarLight;
+  palette.toolbar_separator =
+      dark ? kToolbarSeparatorDark : kToolbarSeparatorLight;
+  palette.frame_border = dark ? kFrameBorderDark : kFrameBorderLight;
+  palette.pill_fill = dark ? kPillFillDark : kPillFillLight;
+  palette.pill_border = dark ? kPillBorderDark : kPillBorderLight;
+  palette.pill_text = dark ? kPillTextDark : kPillTextLight;
+  palette.tab_rail_background =
+      dark ? kTabRailBackgroundDark : kTabRailBackgroundLight;
+  palette.tab_rail_border = dark ? kTabRailBorderDark : kTabRailBorderLight;
+  palette.tab_active_backdrop =
+      dark ? kTabActiveBackdropDark : kTabActiveBackdropLight;
+  palette.accent_green = dark ? kAccentGreenDark : kAccentGreenLight;
+
   palette.scroll_bar_thumb =
       dark ? SkColorSetRGB(0x8E, 0x8E, 0x8E) : SkColorSetRGB(0x99, 0x99, 0x99);
   palette.scroll_bar_thumb_dragging =
