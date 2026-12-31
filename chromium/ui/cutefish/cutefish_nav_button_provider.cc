@@ -31,11 +31,6 @@ namespace {
 using ButtonState = ui::NavButtonProvider::ButtonState;
 using DisplayType = ui::NavButtonProvider::FrameButtonDisplayType;
 
-// A white of `alpha`, for the gradients, which the toolkit builds from white.
-constexpr SkColor4f White(float alpha) {
-  return SkColor4f{1.0f, 1.0f, 1.0f, alpha};
-}
-
 // Black of `alpha`, for the edges.
 constexpr SkColor4f Black(float alpha) {
   return SkColor4f{0.0f, 0.0f, 0.0f, alpha};
