@@ -328,6 +328,19 @@ inline SkColor WithAlpha(SkColor color, double alpha) {
                         SkColorGetB(color));
 }
 
+// `src` laid over `dst`, the way Skia composites them, in unpremultiplied
+// terms: the result is opaque whenever `dst` is.
+//
+// The toolkit builds most of its surfaces by laying a translucent colour on the
+// window - a tab track that is black at 4.5%, a raised pill that is white at
+// 80% - because its window itself is translucent over the desktop's blurred
+// backdrop.  This edition draws an opaque bar (see the note at the top of
+// cutefish_chrome_color_mixer.cc), so the colour a Chromium colour id needs is
+// the one that comes out of that layering, not the layer: flattening it here
+// keeps the toolkit's exact appearance while leaving no colour id carrying an
+// alpha that would otherwise show whatever happens to be behind the view.
+SkColor BlendOver(SkColor src, SkColor dst);
+
 }  // namespace cutefish
 
 #endif  // UI_CUTEFISH_CUTEFISH_PALETTE_H_

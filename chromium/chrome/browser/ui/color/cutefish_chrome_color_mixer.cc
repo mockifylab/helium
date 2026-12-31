@@ -49,11 +49,14 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // opaque from here down and no colour id below carries an alpha the
   // compositor would have to fill in.  Only the unfocused step is left
   // translucent in spirit, and its weight is the toolkit's own: the ratio
-  // between its active and inactive window background alphas.
+  // between its active and inactive window background alphas, laid over the
+  // bar with BlendOver() rather than kept as an alpha.
   // ---------------------------------------------------------------------
-  mixer[ui::kColorFrameActive] = {base.toolbar};
-  mixer[ui::kColorFrameInactive] = {
-      SkColorMix(base.toolbar, base.background, dark ? 0.07 : 0.11)};
+  const SkColor frame_active = base.toolbar;
+  const SkColor frame_inactive = BlendOver(
+      WithAlpha(base.background, dark ? 0.07 : 0.11), frame_active);
+  mixer[ui::kColorFrameActive] = {frame_active};
+  mixer[ui::kColorFrameInactive] = {frame_inactive};
   mixer[kColorToolbar] = {ui::kColorFrameActive};
   // Hairlines, per the spec: a 1 pixel separator under the bar.
   mixer[kColorToolbarContentAreaSeparator] = {base.toolbar_separator};
@@ -89,26 +92,34 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // chrome_color_mixers.cc guarantees.
   //
   // The track itself is one pill behind the whole row, painted by
-  // TabStrip::OnPaint() (patches/cutefish/ui/tab-strip.patch).  An unchosen tab
-  // therefore paints nothing: the track shows through it, as in the toolkit,
-  // where Tab::paint() only fills a selected, hovered or pressed pill.  The
-  // colour keeps its RGB and drops only its alpha, so the contrast sums that
-  // ThemeFavicon() runs against it (tab_favicon_theming.cc) see the same
-  // lightness they saw when the tab's fill was the track itself.
+  // TabStrip::OnPaint() (patches/cutefish/ui/tab-strip.patch).  Both there and
+  // in the vertical strip - which paints no track of its own and shows the
+  // frame instead - the layering is flattened to the single opaque colour it
+  // works out to, so that no tab colour id carries an alpha that would let
+  // whatever is behind the view through.  The rail below is what the track looks
+  // like on the bar, and the raised pill what the toolkit's lighter pill looks
+  // like on that rail.
   // ---------------------------------------------------------------------
-  mixer[kColorTabBackgroundActiveFrameActive] = {base.window_tab_bar_selected};
-  mixer[kColorTabBackgroundActiveFrameInactive] = {
-      base.window_tab_bar_selected};
-  mixer[kColorTabBackgroundSelectedFrameActive] = {base.window_tab_bar_selected};
-  mixer[kColorTabBackgroundSelectedFrameInactive] = {
-      base.window_tab_bar_selected};
-  // An unchosen tab shows the track through it.
-  mixer[kColorTabBackgroundInactiveFrameActive] = {
-      SkColorSetA(base.window_tab_bar_track, 0)};
-  mixer[kColorTabBackgroundInactiveFrameInactive] = {
-      SkColorSetA(base.window_tab_bar_track, 0)};
-  mixer[kColorTabBackgroundInactiveHoverFrameActive] = {base.item_pressed};
-  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = {base.item_pressed};
+  const SkColor rail_active =
+      BlendOver(base.window_tab_bar_track, frame_active);
+  const SkColor rail_inactive =
+      BlendOver(base.window_tab_bar_track, frame_inactive);
+  const SkColor raised_active =
+      BlendOver(base.window_tab_bar_selected, rail_active);
+  const SkColor raised_inactive =
+      BlendOver(base.window_tab_bar_selected, rail_inactive);
+  mixer[kColorTabBackgroundActiveFrameActive] = {raised_active};
+  mixer[kColorTabBackgroundActiveFrameInactive] = {raised_inactive};
+  mixer[kColorTabBackgroundSelectedFrameActive] = {raised_active};
+  mixer[kColorTabBackgroundSelectedFrameInactive] = {raised_inactive};
+  // An unchosen tab is the rail: the same colour the track paints under it, so
+  // the horizontal strip is unchanged and the vertical one is solid.
+  mixer[kColorTabBackgroundInactiveFrameActive] = {rail_active};
+  mixer[kColorTabBackgroundInactiveFrameInactive] = {rail_inactive};
+  mixer[kColorTabBackgroundInactiveHoverFrameActive] = {
+      BlendOver(base.item_pressed, rail_active)};
+  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = {
+      BlendOver(base.item_pressed, rail_inactive)};
   mixer[kColorTabForegroundActiveFrameActive] = {base.text};
   mixer[kColorTabForegroundInactiveFrameActive] = {base.disabled_text};
   mixer[kColorTabForegroundInactiveFrameInactive] = {base.disabled_text};
@@ -116,10 +127,10 @@ void AddCutefishColors(ui::ColorMixer& mixer,
   // rule), and the pill's own edge, which only light mode has.
   mixer[kColorTabDividerFrameActive] = {base.separator};
   mixer[kColorTabDividerFrameInactive] = {base.separator};
-  mixer[kColorTabOutline] = {base.window_tab_bar_selected_edge};
-  mixer[kColorNewTabButtonCRBackgroundFrameActive] = {base.window_tab_bar_track};
-  mixer[kColorNewTabButtonCRBackgroundFrameInactive] = {
-      base.window_tab_bar_track};
+  mixer[kColorTabOutline] = {
+      BlendOver(base.window_tab_bar_selected_edge, raised_active)};
+  mixer[kColorNewTabButtonCRBackgroundFrameActive] = {rail_active};
+  mixer[kColorNewTabButtonCRBackgroundFrameInactive] = {rail_inactive};
   // ---------------------------------------------------------------------
   // Push buttons.  The toolkit shades these by moving the surface's value, not
   // by laying an overlay on it, so the roles come from the palette rather than

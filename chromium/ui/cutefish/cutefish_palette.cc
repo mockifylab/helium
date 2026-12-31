@@ -216,6 +216,29 @@ const Palette& GetPalette(bool dark) {
   return dark ? dark_palette : light;
 }
 
+SkColor BlendOver(SkColor src, SkColor dst) {
+  const double sa = SkColorGetA(src) / 255.0;
+  if (sa >= 1.0) {
+    return src;
+  }
+  const double da = SkColorGetA(dst) / 255.0;
+  // Porter-Duff "source over", in unpremultiplied form: the output alpha is the
+  // union of the two coverage terms, and each channel is the coverage-weighted
+  // mean of the two, renormalised by that union.
+  const double out_alpha = sa + da * (1.0 - sa);
+  if (out_alpha <= 0.0) {
+    return SK_ColorTRANSPARENT;
+  }
+  const double shared = da * (1.0 - sa) / out_alpha;
+  auto channel = [sa, shared](int source, int dest) {
+    return base::saturated_cast<int>(std::lround(source * sa + dest * shared));
+  };
+  return SkColorSetARGB(base::saturated_cast<int>(std::lround(out_alpha * 255.0)),
+                        channel(SkColorGetR(src), SkColorGetR(dst)),
+                        channel(SkColorGetG(src), SkColorGetG(dst)),
+                        channel(SkColorGetB(src), SkColorGetB(dst)));
+}
+
 SkColor AccentColorByIndex(int index) {
   if (index < 0 || index >= static_cast<int>(kAccents.size())) {
     return kAccents[0];

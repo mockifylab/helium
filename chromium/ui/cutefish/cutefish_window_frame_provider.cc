@@ -111,9 +111,26 @@ int CutefishWindowFrameProvider::GetTopCornerRadiusDip() {
 }
 
 bool CutefishWindowFrameProvider::IsTopFrameTranslucent() {
-  // The pixels outside the rounded corners are transparent, unless the caller
-  // asked for a frame that cannot be transparent at all.
-  return !solid_frame_;
+  // The header is opaque.  The toolkit draws its window as a translucent surface
+  // over the desktop's blurred backdrop, but nothing here can ask a compositor for
+  // that blur: ui/ozone names no blur protocol - grep -rln "background.effect"
+  // ui/ozone is empty - and there is no cutefish-surface-blur-v1 anywhere in the
+  // tree; third_party/wayland-protocols has the ext-background-effect-v1 XML and an
+  // ext_background_effect_protocol target (BUILD.gn:38) that nothing binds.  So the
+  // bar is painted from the flat colour in cutefish_chrome_color_mixer.cc instead,
+  // and the only transparent pixels this provider leaves are the ones outside the
+  // rounded corners, which are not part of the frame's top area.
+  //
+  // Reporting true here would be a real defect, not a hint: the answer becomes
+  // BrowserFrameViewLinuxNative::GetTranslucentTopAreaHeight(), which the desktop
+  // window tree host subtracts from the window's opaque region.  The whole 44 DIP
+  // bar was therefore declared non-opaque, which is how the band behind the
+  // caption buttons ended up unpainted on a session with no compositor.  The GTK
+  // provider answers the same question with `!solid_frame_ &&
+  // HeaderIsTranslucent()` (ui/gtk/window_frame_provider_gtk.cc), i.e. false for
+  // an opaque theme; the corner radius still comes from
+  // GetTopCornerRadiusDip(), so the corners stay soft.
+  return false;
 }
 
 gfx::Insets CutefishWindowFrameProvider::GetFrameThicknessDip() {

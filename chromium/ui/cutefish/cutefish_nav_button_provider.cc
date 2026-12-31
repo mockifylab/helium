@@ -163,14 +163,18 @@ namespace {
 // gfx::ImageSkia keeps the result.
 class ControlImageSource : public gfx::CanvasImageSource {
  public:
+  // `band` is the transparent margin kept around the control inside the image,
+  // which is where the light mode's plate shadow has room to fall.  A coloured
+  // dot is drawn flat, so its image is just the control box.
   ControlImageSource(int plate_side,
+                     int band,
                      DisplayType type,
                      ButtonState state,
                      bool active)
-      : gfx::CanvasImageSource(
-            gfx::Size(plate_side + 2 * kControlShadowMargin,
-                      plate_side + 2 * kControlShadowMargin)),
+      : gfx::CanvasImageSource(gfx::Size(plate_side + 2 * band,
+                                         plate_side + 2 * band)),
         plate_side_(plate_side),
+        band_(band),
         type_(type),
         state_(state),
         active_(active) {}
@@ -191,6 +195,7 @@ class ControlImageSource : public gfx::CanvasImageSource {
                  SkColor ink) const;
 
   const int plate_side_;
+  const int band_;
   const DisplayType type_;
   const ButtonState state_;
   const bool active_;
@@ -311,7 +316,7 @@ void ControlImageSource::DrawColoredDot(gfx::Canvas* canvas,
 }
 
 void ControlImageSource::Draw(gfx::Canvas* canvas) {
-  const float margin = kControlShadowMargin;
+  const float margin = static_cast<float>(band_);
   const SkRect bounds = SkRect::MakeXYWH(
       margin, margin, plate_side_, plate_side_);
 
@@ -335,33 +340,47 @@ void CutefishNavButtonProvider::RedrawImages(int top_area_height,
                                              bool active) {
   active_ = active;
 
+  const bool colored =
+      CutefishSettings::GetInstance()->colored_window_controls();
+  // The transparent band kept inside each image, around the control.  A plate
+  // needs one for the light mode's shadow; a coloured dot is flat, so its image
+  // is the control and nothing more.
+  const int band = colored ? 0 : kControlShadowMargin;
+
   // The toolkit keeps controls 22 DIPs across and lets a window that is too
   // short for them ask for smaller ones (window_header.h: setButtonSize()).
   // A browser frame is never that short, but keep the clamp so a squeezed
   // toolbar still shows whole plates.
   const int available = std::max(0, top_area_height);
-  plate_side_ = std::clamp(available - 2 * kControlShadowMargin,
-                           kSmallSpacing, kControlButtonSize);
-  image_size_ = gfx::Size(plate_side_ + 2 * kControlShadowMargin,
-                          plate_side_ + 2 * kControlShadowMargin);
+  plate_side_ = std::clamp(available - 2 * band, kSmallSpacing,
+                           kControlButtonSize);
+  image_size_ = gfx::Size(plate_side_ + 2 * band, plate_side_ + 2 * band);
   vertical_margin_ =
       std::max(0, (available - image_size_.height()) / 2);
 
   // The close button is the leading one, and the row is inset from the header's
   // own padding: 8 DIPs in a dialog, 14 in the browser's top bar (spec:
   // leftMargin 14; window_header.cpp: m_buttonMargin, kDialogCloseInset).  The
-  // image reserves its own band for the shadow, so the inset is measured from
-  // the outside of that band.
+  // inset is measured from the outside of the image, so the band comes off it -
+  // which lands the visible control, not its transparent padding, 14 DIPs in.
   leading_spacing_ =
-      frame_type_ == ui::FrameType::kDefault
-          ? kDialogControlMargin - kControlShadowMargin
-          : kControlBrowserMargin - kControlShadowMargin;
+      (frame_type_ == ui::FrameType::kDefault ? kDialogControlMargin
+                                              : kControlBrowserMargin) -
+      band;
   button_margin_ =
       gfx::Insets::TLBR(vertical_margin_, std::max(0, leading_spacing_), 0, 0);
 
-  const bool colored = CutefishSettings::GetInstance()->colored_window_controls();
+  // Chromium puts this gap between the *images*, while the spec's 8 DIPs - and
+  // the toolkit's 6 - are between the visible controls, so the band on either
+  // side of a plate comes off here.  The result is negative for a plate: the
+  // images overlap by 2 DIPs of transparent padding, which leaves the discs 8
+  // apart as drawn on a 28 DIP pitch (kControlButtonSize + kControlSpacing) and
+  // the hit targets 30 DIPs wide.  A coloured dot needs no subtraction, because
+  // its image already is its 20 DIP control box; the dots then come out 7 DIPs
+  // apart rather than the spec's 1, and closing that last 6 would overlap the
+  // images by 5 DIPs, handing the edge of one dot's hit box to its neighbour.
   inter_button_spacing_ =
-      colored ? kControlColoredSpacing : kControlSpacing;
+      (colored ? kControlColoredSpacing : kControlSpacing) - 2 * band;
 
   button_images_.clear();
   for (auto type : {DisplayType::kClose, DisplayType::kMinimize,
@@ -370,7 +389,7 @@ void CutefishNavButtonProvider::RedrawImages(int top_area_height,
                        ButtonState::kPressed, ButtonState::kDisabled}) {
       button_images_[type][state] =
           gfx::CanvasImageSource::MakeImageSkia<ControlImageSource>(
-              plate_side_, type, state, active);
+              plate_side_, band, type, state, active);
     }
   }
 }
