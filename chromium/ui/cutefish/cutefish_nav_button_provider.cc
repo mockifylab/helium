@@ -64,10 +64,6 @@ void PaintControlPlate(gfx::Canvas* canvas,
   radius = std::clamp(radius, 0.0f, side / 2.0f);
   const SkRRect rrect = SkRRect::MakeRectXY(plate, radius, radius);
 
-  cc::PaintFlags flags;
-  flags.setAntiAlias(true);
-  flags.setStyle(cc::PaintFlags::kFill_Style);
-
   // Light mode lays a faint shadow under the plate; dark mode does not
   // (window_controls.cpp: paintPlateBody()).
   if (!dark) {
@@ -89,7 +85,6 @@ void PaintControlPlate(gfx::Canvas* canvas,
 
   const bool hovered = state == PlateState::kHovered;
   const bool pressed = state == PlateState::kPressed;
-  const Palette& palette = GetPalette(dark);
 
   // A disabled control keeps its shape at this opacity
   // (window_controls.cpp: multiplyOpacity()).
@@ -101,17 +96,46 @@ void PaintControlPlate(gfx::Canvas* canvas,
 
   canvas->sk_canvas()->clipRRect(rrect, true);
 
-  // One flat, opaque colour: the spec's fill, its hover, or the hover stepped by
-  // the toolkit's push-button factor.  The toolkit builds a plate out of
-  // translucent white gradients laid on the window, whose surface is the
-  // desktop's blurred backdrop; Chromium cannot ask for that blur (see
-  // cutefish_chrome_color_mixer.cc), so the gradients read as transparency
-  // rather than as glass.  A flat disc of the spec's own colour is what the
-  // reference mockup shows.
-  flags.setColor(pressed        ? palette.control_plate_pressed
-                 : hovered      ? palette.control_plate_hovered
-                                : palette.control_plate);
-  canvas->sk_canvas()->drawRect(plate, flags);
+  // A glassy disc, not a flat opaque one.  Mori's window_controls.cpp paints the
+  // plate as a surface "barely apart from the window, lit a little in its
+  // middle" - a translucent sheen with edge light, never a solid fill - so a
+  // control never reads as a grey square behind its glyph.  Chromium's Wayland
+  // path cannot get the compositor's backdrop blur (see the note in
+  // cutefish_window_frame_provider.cc), so the glass is a gradient sheen laid
+  // over the opaque bar rather than a see-through surface.
+  {
+    const SkPoint pts[2] = {SkPoint::Make(0, plate.fTop),
+                            SkPoint::Make(0, plate.fBottom)};
+    const float pos[3] = {0.0f, 0.5f, 1.0f};
+    SkColor4f body[3];
+    if (dark) {
+      body[0] = SkColor4f{1.0f, 1.0f, 1.0f, 0.07f};
+      body[1] = SkColor4f{1.0f, 1.0f, 1.0f, 0.025f};
+      body[2] = SkColor4f{1.0f, 1.0f, 1.0f, 0.09f};
+    } else {
+      body[0] = SkColor4f{1.0f, 1.0f, 1.0f, 0.55f};
+      body[1] = SkColor4f{1.0f, 1.0f, 1.0f, 0.18f};
+      body[2] = SkColor4f{1.0f, 1.0f, 1.0f, 0.45f};
+    }
+    cc::PaintFlags body_flags;
+    body_flags.setAntiAlias(true);
+    body_flags.setStyle(cc::PaintFlags::kFill_Style);
+    body_flags.setShader(cc::PaintShader::MakeLinearGradient(
+        pts, body, pos, 3, SkTileMode::kClamp));
+    canvas->sk_canvas()->drawRect(plate, body_flags);
+  }
+
+  // Hover and press lay a tint over the glass, at Mori's own overlay weights
+  // (window_controls.cpp: paintPlate, lit overlay 0.04 hovered / 0.08 pressed).
+  if (hovered || pressed) {
+    cc::PaintFlags tint;
+    tint.setAntiAlias(true);
+    tint.setStyle(cc::PaintFlags::kFill_Style);
+    tint.setColor(dark
+                      ? WithAlpha(SK_ColorWHITE, pressed ? 0.10 : 0.06)
+                      : WithAlpha(SK_ColorBLACK, pressed ? 0.10 : 0.06));
+    canvas->sk_canvas()->drawRect(plate, tint);
+  }
 
   canvas->Restore();
 

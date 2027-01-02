@@ -14,26 +14,37 @@ namespace cutefish {
 
 namespace {
 
-// The base colours, straight from cutefish-toolkit/src/ui/theme.cpp.
-constexpr SkColor kLightBackground = SkColorSetRGB(0xF5, 0xF6, 0xFA);
-constexpr SkColor kLightSecondBackground = SkColorSetRGB(0xFF, 0xFF, 0xFF);
-constexpr SkColor kLightAlternateBackground = SkColorSetRGB(0xF2, 0xF4, 0xF5);
-constexpr SkColor kLightText = SkColorSetRGB(0x32, 0x32, 0x38);
-constexpr SkColor kLightDisabledText = SkColorSetRGB(0x64, 0x64, 0x6E);
+// The base colours, straight from Mori's theme.cpp
+// (mori-toolkit/src/ui/theme.cpp: light() and dark()).  Mori is a warm-paper,
+// green-tinted palette rather than Cutefish's cool grey, so the surfaces and ink
+// below follow Mori's own values.
+constexpr SkColor kLightBackground = SkColorSetRGB(0xF6, 0xF4, 0xEF);
+constexpr SkColor kLightSecondBackground = SkColorSetRGB(0xFC, 0xFB, 0xF8);
+constexpr SkColor kLightAlternateBackground = SkColorSetRGB(0xEA, 0xE7, 0xDF);
+constexpr SkColor kLightText = SkColorSetRGB(0x24, 0x33, 0x2F);
+constexpr SkColor kLightDisabledText = SkColorSetRGB(0x57, 0x65, 0x5F);
 
-constexpr SkColor kDarkBackground = SkColorSetRGB(0x1C, 0x1C, 0x1D);
-constexpr SkColor kDarkSecondBackground = SkColorSetRGB(0x2C, 0x2C, 0x2D);
-constexpr SkColor kDarkAlternateBackground = SkColorSetRGB(0x3C, 0x3C, 0x3D);
-constexpr SkColor kDarkText = SkColorSetRGB(0xFF, 0xFF, 0xFF);
-constexpr SkColor kDarkDisabledText = SkColorSetRGB(0x88, 0x88, 0x88);
+constexpr SkColor kDarkBackground = SkColorSetRGB(0x14, 0x18, 0x17);
+constexpr SkColor kDarkSecondBackground = SkColorSetRGB(0x1C, 0x21, 0x1F);
+constexpr SkColor kDarkAlternateBackground = SkColorSetRGB(0x26, 0x2D, 0x2A);
+constexpr SkColor kDarkText = SkColorSetRGB(0xEA, 0xF0, 0xEC);
+constexpr SkColor kDarkDisabledText = SkColorSetRGB(0x93, 0xA2, 0x9C);
 
+// Light ink on the accent is white; Mori's dark theme puts near-black on the
+// sage accent (theme.cpp: dark() sets highlightedText to 0x101010).
 constexpr SkColor kHighlightedText = SkColorSetRGB(0xFF, 0xFF, 0xFF);
+constexpr SkColor kHighlightedTextDark = SkColorSetRGB(0x10, 0x10, 0x10);
 
-// theme.h: namespace accent, in the order appearance.cpp's kAccents lists them.
-constexpr std::array<SkColor, 7> kAccents = {
+// Mori's accents, in the order of its Appearance/AccentColor index
+// (mori-toolkit/src/ui/theme.h: accent::all).  Index 0 is Mori's own accent,
+// sage.  The desktop reports this index over D-Bus and the browser maps it back
+// through this array, so the list and its order must match Mori's exactly.
+constexpr std::array<SkColor, 9> kAccents = {
+    SkColorSetRGB(0x1F, 0x7A, 0x6C),  // sage   (Mori product accent)
     SkColorSetRGB(0x1A, 0x76, 0xFF),  // blue
     SkColorSetRGB(0xFF, 0x5C, 0x6D),  // red
     SkColorSetRGB(0x35, 0xBF, 0x56),  // green
+    SkColorSetRGB(0x8C, 0x7B, 0xD6),  // lavender
     SkColorSetRGB(0x82, 0x66, 0xFF),  // purple
     SkColorSetRGB(0xCA, 0x64, 0xAC),  // pink
     SkColorSetRGB(0xFE, 0xA0, 0x42),  // orange
@@ -121,7 +132,7 @@ Palette MakePalette(bool dark) {
   palette.disabled_text = dark ? kDarkDisabledText : kLightDisabledText;
   // The desktop's accent replaces this; see CutefishSettings.
   palette.highlight = kAccents[0];
-  palette.highlighted_text = kHighlightedText;
+  palette.highlighted_text = dark ? kHighlightedTextDark : kHighlightedText;
 
   // toolkit_colors.cpp.
   palette.destructive_action =

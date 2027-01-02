@@ -50,7 +50,17 @@ class ToolbarPlateBackground : public views::Background {
         (bounds.width() - side) / 2.0f, (bounds.height() - side) / 2.0f, side,
         side);
 
-    PaintControlPlate(canvas, plate, StateOf(button->GetState()),
+    // A toolbar button carries no plate until the pointer is on it or pressed,
+    // exactly as Mori's header buttons (header_button.cpp: paintEvent() draws the
+    // glass only while hovered, pressed or highlighted).  The glyph stands on the
+    // bar bare; the glass appears under it on interaction.  The caption controls
+    // keep their faint resting disc, which is what the native apps do too.
+    const PlateState state = StateOf(button->GetState());
+    if (state != PlateState::kHovered && state != PlateState::kPressed) {
+      return;
+    }
+
+    PaintControlPlate(canvas, plate, state,
                       CutefishSettings::GetInstance()->IsDarkMode(),
                       kToolbarButtonRadius * side / kToolbarButtonSize);
   }

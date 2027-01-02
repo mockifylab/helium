@@ -104,35 +104,38 @@ inline constexpr double kControlShadowReachSigmas = 1.5;
 // Ink of a caption glyph.  The spec gives one colour per appearance; the weak
 // form, used while the window is inactive and the pointer is elsewhere, is that
 // colour at the toolkit's own inactive alpha (window_controls.cpp: inkColor()).
+// The strong colours are Mori's own text (theme.cpp: 0x24332F light, 0xEAF0EC
+// dark), so the glyphs read as the same ink the rest of the desktop uses.
 inline constexpr SkColor kControlInkLightStrong =
-    SkColorSetRGB(0x3A, 0x3A, 0x3C);
+    SkColorSetRGB(0x24, 0x33, 0x2F);
 inline constexpr SkColor kControlInkLightWeak =
-    SkColorSetARGB(0x80, 0x3A, 0x3A, 0x3C);
-inline constexpr SkColor kControlInkDarkStrong = SkColorSetRGB(0xE5, 0xE5, 0xEA);
+    SkColorSetARGB(0x80, 0x24, 0x33, 0x2F);
+inline constexpr SkColor kControlInkDarkStrong = SkColorSetRGB(0xEA, 0xF0, 0xEC);
 inline constexpr SkColor kControlInkDarkWeak =
-    SkColorSetARGB(0x80, 0xE5, 0xE5, 0xEA);
+    SkColorSetARGB(0x80, 0xEA, 0xF0, 0xEC);
 
 // ----------------------------------------------------------------------------
 // The chrome, per the edition's UI spec.
 //
-// These are the spec's own values, not the toolkit's; the toolkit's palette
-// above still supplies everything the spec is silent about.  Each pair is
-// dark then light.
+// The spec's own values, retargeted onto Mori's warm-paper surfaces: each fill
+// and border is one of Mori's theme.cpp tones (background 0xF6F4EF / 0x141817,
+// second 0xFCFBF8 / 0x1C211F, alternate 0xEAE7DF / 0x262D2A) rather than
+// Cutefish's cool grey.  Each pair is dark then light.
 // ----------------------------------------------------------------------------
 // The unified top bar: 44 DIPs tall, matte, with a hairline along its bottom.
-inline constexpr SkColor kToolbarDark = SkColorSetRGB(0x23, 0x23, 0x25);
-inline constexpr SkColor kToolbarLight = SkColorSetRGB(0xF5, 0xF5, 0xF7);
-inline constexpr SkColor kToolbarSeparatorDark = SkColorSetRGB(0x34, 0x34, 0x38);
+inline constexpr SkColor kToolbarDark = SkColorSetRGB(0x1C, 0x21, 0x1F);
+inline constexpr SkColor kToolbarLight = SkColorSetRGB(0xF6, 0xF4, 0xEF);
+inline constexpr SkColor kToolbarSeparatorDark = SkColorSetRGB(0x26, 0x2D, 0x2A);
 inline constexpr SkColor kToolbarSeparatorLight =
-    SkColorSetRGB(0xE2, 0xE2, 0xE6);
+    SkColorSetRGB(0xEA, 0xE7, 0xDF);
 // The hairline round the window itself.
-inline constexpr SkColor kFrameBorderDark = SkColorSetRGB(0x38, 0x38, 0x3C);
-inline constexpr SkColor kFrameBorderLight = SkColorSetRGB(0xD8, 0xD8, 0xDC);
+inline constexpr SkColor kFrameBorderDark = SkColorSetRGB(0x2A, 0x32, 0x2E);
+inline constexpr SkColor kFrameBorderLight = SkColorSetRGB(0xE0, 0xDD, 0xD4);
 // A control's plate: a flat opaque disc, lit to a second flat colour on hover.
-inline constexpr SkColor kControlFillDark = SkColorSetRGB(0x32, 0x32, 0x35);
-inline constexpr SkColor kControlFillLight = SkColorSetRGB(0xE4, 0xE4, 0xE8);
-inline constexpr SkColor kControlHoverDark = SkColorSetRGB(0x44, 0x44, 0x48);
-inline constexpr SkColor kControlHoverLight = SkColorSetRGB(0xD4, 0xD4, 0xD8);
+inline constexpr SkColor kControlFillDark = SkColorSetRGB(0x26, 0x2D, 0x2A);
+inline constexpr SkColor kControlFillLight = SkColorSetRGB(0xEA, 0xE7, 0xDF);
+inline constexpr SkColor kControlHoverDark = SkColorSetRGB(0x30, 0x3A, 0x35);
+inline constexpr SkColor kControlHoverLight = SkColorSetRGB(0xDE, 0xDB, 0xD2);
 // The spec gives no pressed colour.  The toolkit's own push buttons step the
 // surface's value by 1.1 (toolkit_colors.cpp: ButtonBackgroundPressed), so the
 // plate takes the same step from its hover colour and nothing is invented.
@@ -143,10 +146,10 @@ inline constexpr int kPillHeight = 28;
 inline constexpr float kPillRadius = 8.0f;
 inline constexpr int kPillMinimumWidth = 280;
 inline constexpr int kPillMaximumWidth = 540;
-inline constexpr SkColor kPillFillDark = SkColorSetRGB(0x32, 0x32, 0x35);
-inline constexpr SkColor kPillFillLight = SkColorSetRGB(0xE8, 0xE8, 0xEC);
-inline constexpr SkColor kPillBorderDark = SkColorSetRGB(0x42, 0x42, 0x46);
-inline constexpr SkColor kPillBorderLight = SkColorSetRGB(0xD6, 0xD6, 0xDC);
+inline constexpr SkColor kPillFillDark = SkColorSetRGB(0x26, 0x2D, 0x2A);
+inline constexpr SkColor kPillFillLight = SkColorSetRGB(0xEA, 0xE7, 0xDF);
+inline constexpr SkColor kPillBorderDark = SkColorSetRGB(0x30, 0x3A, 0x35);
+inline constexpr SkColor kPillBorderLight = SkColorSetRGB(0xDE, 0xDB, 0xD2);
 
 // A toolbar button: 28 DIPs square with 7 of corner, 6 apart.
 inline constexpr int kToolbarButtonSize = 28;
@@ -161,26 +164,28 @@ inline constexpr int kTabRailFaviconSize = 28;
 inline constexpr int kTabRailSpacing = 8;
 inline constexpr int kTabRailTopMargin = 10;
 inline constexpr int kTabRailNewTabSize = 26;
-inline constexpr SkColor kTabRailBackgroundDark = SkColorSetRGB(0x1E, 0x1E, 0x20);
+inline constexpr SkColor kTabRailBackgroundDark = SkColorSetRGB(0x14, 0x18, 0x17);
 inline constexpr SkColor kTabRailBackgroundLight =
-    SkColorSetRGB(0xEF, 0xEF, 0xF2);
-inline constexpr SkColor kTabRailBorderDark = SkColorSetRGB(0x30, 0x30, 0x34);
-inline constexpr SkColor kTabRailBorderLight = SkColorSetRGB(0xE0, 0xE0, 0xE5);
+    SkColorSetRGB(0xEF, 0xEC, 0xE5);
+inline constexpr SkColor kTabRailBorderDark = SkColorSetRGB(0x26, 0x2D, 0x2A);
+inline constexpr SkColor kTabRailBorderLight = SkColorSetRGB(0xE4, 0xE1, 0xD9);
 // The chosen tab: a 2 ring and a tinted backdrop, plus a 3x16 pill on the
 // inner edge.
 inline constexpr int kTabRailRingWidth = 2;
 inline constexpr int kTabRailAccentWidth = 3;
 inline constexpr int kTabRailAccentHeight = 16;
-inline constexpr SkColor kAccentGreenDark = SkColorSetRGB(0x34, 0xC7, 0x59);
-inline constexpr SkColor kAccentGreenLight = SkColorSetRGB(0x28, 0xA7, 0x45);
+// The chosen tab's accent pill and tinted backdrop follow Mori's sage, not the
+// spec's original iOS green (theme.h: accent::sage, dark() highlight 0x4FB39D).
+inline constexpr SkColor kAccentGreenDark = SkColorSetRGB(0x4F, 0xB3, 0x9D);
+inline constexpr SkColor kAccentGreenLight = SkColorSetRGB(0x1F, 0x7A, 0x6C);
 inline constexpr SkColor kTabActiveBackdropDark =
-    SkColorSetRGB(0x24, 0x38, 0x2C);
+    SkColorSetRGB(0x1E, 0x2A, 0x26);
 inline constexpr SkColor kTabActiveBackdropLight =
-    SkColorSetRGB(0xE2, 0xF4, 0xE8);
+    SkColorSetRGB(0xE3, 0xEF, 0xEA);
 
-// Text on the pill.
-inline constexpr SkColor kPillTextDark = SkColorSetRGB(0xF2, 0xF2, 0xF7);
-inline constexpr SkColor kPillTextLight = SkColorSetRGB(0x1C, 0x1C, 0x1E);
+// Text on the pill, in Mori's own ink.
+inline constexpr SkColor kPillTextDark = SkColorSetRGB(0xEA, 0xF0, 0xEC);
+inline constexpr SkColor kPillTextLight = SkColorSetRGB(0x24, 0x33, 0x2F);
 
 // A disabled control keeps its shape at this opacity
 // (window_controls.cpp: paintPlate(), multiplyOpacity()).
@@ -303,8 +308,8 @@ struct Palette {
 // The static palette for an appearance, before any desktop accent is applied.
 const Palette& GetPalette(bool dark);
 
-// The seven accents the desktop offers, in the order its `accentColor`
-// property indexes (cutefish-toolkit/src/ui/appearance.cpp: kAccents).
+// The nine accents Mori offers, in the order its `accentColor` D-Bus property
+// indexes (mori-toolkit/src/ui/theme.h: accent::all).
 SkColor AccentColorByIndex(int index);
 
 // Number of accents the desktop can name.
